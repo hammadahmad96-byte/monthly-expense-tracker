@@ -1002,19 +1002,16 @@
         </div>
 
         <div class="field">
-          <label for="entry-title">Description</label>
+          <div class="field-head">
+            <label for="entry-title">Description</label>
+            <span id="entry-auto-cat" class="hidden pill tint-muted" style="font-size:11px;padding:1px 8px;"></span>
+          </div>
           <input id="entry-title" type="text" maxlength="80" required placeholder="e.g. Groceries, Medicine, Fuel" class="input" />
         </div>
 
-        <div class="grid-2">
-          <div class="field">
-            <label for="entry-date">Date</label>
-            <input id="entry-date" type="date" required class="input tabular" />
-          </div>
-          <div class="field">
-            <label id="entry-category-label" for="entry-category">Category</label>
-            <select id="entry-category" class="select"></select>
-          </div>
+        <div class="field">
+          <label for="entry-date">Date</label>
+          <input id="entry-date" type="date" required class="input tabular" />
         </div>
 
         <div class="field">
@@ -2158,12 +2155,73 @@ function doGet() {
         if (clr) clr.addEventListener('click', () => { searchQuery = ''; categoryFilter = 'all'; shanzaTypeFilter = 'all'; render(); });
       }
 
-      // --- Modals ---
-      function populateCategories(sel) {
-        const list = (CATEGORIES[activeTab] && CATEGORIES[activeTab][modalEntryType]) || CATEGORIES.personal.expense;
-        const cats = sel && !list.includes(sel) ? [sel, ...list] : list;
-        document.getElementById('entry-category').innerHTML = cats.map(c => `<option value="${esc(c)}" ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
-        document.getElementById('entry-category-label').textContent = modalEntryType === 'repayment' ? 'Method' : 'Category';
+      // --- Auto Categorizer (no manual category selection needed) ---
+      function autoCategorize(tab, title, note, type) {
+        const text = `${title || ''} ${note || ''}`.toLowerCase();
+        const has = (re) => re.test(text);
+
+        if (type === 'repayment') {
+          if (has(/\b(easypaisa|easy\s*paisa|jazzcash|jazz\s*cash|nayapay|sadapay|wallet|raast)\b/)) {
+            if (has(/\b(sadapay|nayapay|raast)\b/)) return 'Bank Transfer';
+            return 'Easypaisa / JazzCash';
+          }
+          if (has(/\b(bank|transfer|ibft|online|meezan|hbl|ubl|mcb|alfalah|scb|faysal|allied|askari|habib)\b/)) return 'Bank Transfer';
+          if (has(/\b(cash|hand|in\s*person)\b/)) return 'Cash';
+          return 'Repayment';
+        }
+
+        // Order matters: more specific rules first
+        if (has(/\b(medicine|medicines|meds|dawai|dawa|pharmacy|chemist|clinic|doctor|dr\.?|hospital|checkup|lab|test|blood|bp|panadol|vitamin|syrup|tablet|injection|dentist|dental|optician|glasses|health)\b/)) {
+          return tab === 'mama' ? 'Medicine & Health' : 'Health';
+        }
+        if (has(/\b(daraz|amazon|shein|temu|aliexpress|online\s*order|online|parcel|cod|delivery\s*order)\b/)) {
+          return tab === 'shanza' ? 'Online Orders' : 'Shopping';
+        }
+        if (has(/\b(maid|cook|driver|guard|chowkidar|servant|cleaner|kaam\s*wali|domestic|helper|laundry|dhobi|iron|istri|salary|wages)\b/)) {
+          return tab === 'mama' ? 'Domestic Help' : 'Household';
+        }
+        if (has(/\b(mobile|package|pkg|easyload|load|balance|recharge|jazz|zong|telenor|ufone|onic|ptcl|nayatel|stormfiber|transworld|wifi|wi-fi|internet|broadband|data|sim)\b/)) {
+          return tab === 'shanza' ? 'Bills & Mobile' : tab === 'mama' ? 'Utility Bills' : 'Mobile & Internet';
+        }
+        if (has(/\b(electricity|bijli|lesco|iesco|k-?electric|mepco|gepco|fesco|pesco|hesco|wapda|gas|sngpl|ssgc|cylinder|lpg|water|sewerage|utility|bill|bills|rent|maintenance|committee|netflix|spotify|youtube|icloud|chatgpt|subscription|prime|gym|membership)\b/)) {
+          return tab === 'personal' ? 'Bills & Subscriptions' : tab === 'shanza' ? 'Bills & Mobile' : 'Utility Bills';
+        }
+        if (has(/\b(fuel|petrol|diesel|cng|pso|shell|total|attock|hascol|caltex|uber|careem|indrive|indriver|yango|bykea|rickshaw|auto|taxi|cab|ride|fare|bus|train|metro|flight|ticket|toll|parking|oil\s*change|car|bike|tyre|tire|puncture|mechanic|wash|transport|travel)\b/)) {
+          return tab === 'personal' ? 'Transport & Fuel' : 'Transport';
+        }
+        if (has(/\b(grocery|groceries|rashan|ration|kiryana|imtiaz|carrefour|metro|al-?fatah|alfatah|chase|hyperstar|supermarket|mart|store|sabzi|sabzee|vegetable|vegetables|fruit|fruits|milk|doodh|yogurt|dahi|egg|eggs|anda|bread|flour|atta|rice|chawal|sugar|cheeni|oil|ghee|daal|dal|lentils|spices|masala|chicken|meat|gosht|mutton|beef|fish|pantry|tea\s*pack)\b/)) {
+          return tab === 'shanza' ? 'Shopping' : 'Groceries';
+        }
+        if (has(/\b(lunch|dinner|breakfast|nashta|brunch|chai|tea|coffee|latte|cafe|restaurant|hotel|foodpanda|food|meal|eat|eating|outing|hangout|treat|burger|pizza|shawarma|biryani|pulao|karahi|tikka|bbq|kfc|mcdonald|cheezious|subway|hardee|bakery|cake|pastry|donut|ice\s*cream|juice|drink|cold\s*drink|soda|snack|snacks|fries|chips|samosa|roll|paratha|naan|roti)\b/)) {
+          return tab === 'shanza' ? 'Food & Outing' : tab === 'mama' ? 'Groceries' : 'Food & Dining';
+        }
+        if (has(/\b(repair|plumber|electrician|carpenter|painter|paint|ac\b|fridge|geyser|ups|battery|solar|bulb|light|fan|filter|kitchen|utensil|detergent|surf|soap|shampoo\s*pack|harpic|phenyl|tissue|mop|broom|furniture|bedsheet|curtain|household|home)\b/)) {
+          return tab === 'mama' ? 'Household' : 'Shopping';
+        }
+        if (has(/\b(cash\s*lent|lent|lend|udhaar|udhar|borrow|borrowed|loan|pocket\s*money|given|cash)\b/)) {
+          return tab === 'shanza' ? 'Cash Lent' : 'Other';
+        }
+        if (has(/\b(shop|shopping|clothes|cloth|shirt|tee|t-?shirt|jeans|trouser|pant|kurta|shalwar|suit|dress|abaya|dupatta|jacket|hoodie|sweater|shoe|shoes|sandal|slipper|heels|bag|purse|wallet|watch|jewellery|jewelry|ring|makeup|cosmetic|skincare|serum|lotion|cream|perfume|gift|present|mall|khaadi|sapphire|alkaram|outfitters|sana|limelight|bata|servis|socks|salon|parlour|haircut|barber)\b/)) {
+          return 'Shopping';
+        }
+        if (has(/\b(book|stationery|pen|print|photocopy|course|class|tuition|fee|fees|school|college|uni|university|exam)\b/)) {
+          return 'Other';
+        }
+        return 'Other';
+      }
+
+      function updateAutoCategoryBadge() {
+        const badge = document.getElementById('entry-auto-cat');
+        if (!badge) return;
+        const title = document.getElementById('entry-title').value.trim();
+        const note = document.getElementById('entry-note').value.trim();
+        if (!title && !note) {
+          badge.classList.add('hidden');
+          return;
+        }
+        const cat = autoCategorize(activeTab, title, note, modalEntryType);
+        badge.textContent = modalEntryType === 'repayment' ? `Method: ${cat}` : `Category: ${cat}`;
+        badge.classList.remove('hidden');
       }
 
       function updateEntryTypeUI() {
@@ -2196,6 +2254,7 @@ function doGet() {
         if (isRepay && owed > 0) { fillBtn.textContent = `Pay full (${fmtMoney(owed)})`; fillBtn.dataset.amount = String(owed); fillBtn.classList.remove('hidden'); }
         else fillBtn.classList.add('hidden');
         updateLivePreview();
+        updateAutoCategoryBadge();
       }
 
       function updateLivePreview() {
@@ -2235,7 +2294,6 @@ function doGet() {
         document.getElementById('entry-title').value = entry ? entry.title : '';
         document.getElementById('entry-date').value = entry ? entry.date : defaultDateForMonth(currentMonth);
         document.getElementById('entry-note').value = entry ? (entry.note || '') : '';
-        populateCategories(entry ? entry.category : undefined);
         updateEntryTypeUI();
         document.getElementById('entry-modal').classList.remove('hidden');
         setTimeout(() => document.getElementById('entry-amount').focus(), 60);
@@ -2326,16 +2384,19 @@ function doGet() {
       });
 
       document.querySelectorAll('.type-btn').forEach(b => b.addEventListener('click', () => {
-        modalEntryType = b.dataset.entryType; populateCategories(); updateEntryTypeUI();
+        modalEntryType = b.dataset.entryType; updateEntryTypeUI();
       }));
       document.getElementById('entry-amount').addEventListener('input', updateLivePreview);
       document.getElementById('entry-date').addEventListener('change', updateLivePreview);
+      document.getElementById('entry-title').addEventListener('input', updateAutoCategoryBadge);
+      document.getElementById('entry-note').addEventListener('input', updateAutoCategoryBadge);
       document.getElementById('btn-fill-owed').addEventListener('click', (e) => {
         const amt = e.currentTarget.dataset.amount;
         if (!amt) return;
         document.getElementById('entry-amount').value = amt;
         if (!document.getElementById('entry-title').value.trim()) document.getElementById('entry-title').value = 'Full payback';
         updateLivePreview();
+        updateAutoCategoryBadge();
       });
 
       document.getElementById('entry-form').addEventListener('submit', (e) => {
@@ -2343,17 +2404,18 @@ function doGet() {
         const amount = Number(document.getElementById('entry-amount').value);
         const title = document.getElementById('entry-title').value.trim();
         const date = document.getElementById('entry-date').value;
-        const category = document.getElementById('entry-category').value;
         const note = document.getElementById('entry-note').value.trim();
+        const entryType = activeTab === 'personal' ? 'expense' : modalEntryType;
+        const category = autoCategorize(activeTab, title, note, entryType);
         if (!Number.isFinite(amount) || amount <= 0 || !title || !date) return;
         const clean = fromCents(toCents(amount));
         if (editingEntryId) {
           const i = state.entries.findIndex(x => x.id === editingEntryId);
-          if (i !== -1) state.entries[i] = { ...state.entries[i], type: activeTab === 'personal' ? 'expense' : modalEntryType, amount: clean, title, date, category, note };
+          if (i !== -1) state.entries[i] = { ...state.entries[i], type: entryType, amount: clean, title, date, category, note };
           showToast('Entry updated');
         } else {
-          state.entries.push({ id: makeId(), tab: activeTab, type: activeTab === 'personal' ? 'expense' : modalEntryType, amount: clean, title, date, category, note });
-          showToast(modalEntryType === 'repayment' ? 'Repayment recorded' : 'Expense added');
+          state.entries.push({ id: makeId(), tab: activeTab, type: entryType, amount: clean, title, date, category, note });
+          showToast(entryType === 'repayment' ? 'Repayment recorded' : 'Expense added');
         }
         if (date.slice(0, 7) !== currentMonth) currentMonth = date.slice(0, 7);
         saveState(true); closeModal('entry-modal'); render();
