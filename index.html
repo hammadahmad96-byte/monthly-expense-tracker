@@ -1,0 +1,2479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Monthly Expenses — Personal, Mama &amp; Shanza</title>
+
+  <!-- iPhone / iOS Home Screen PWA tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Expenses" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)" />
+  <meta name="description" content="Track day-to-day monthly expenses across Personal, Mama's budget, and Shanza's running balance with Google Sheets backup." />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+  <style>
+    :root {
+      --bg: #F5F5F7;
+      --card: #FFFFFF;
+      --card-2: #F0F2F3;
+      --border: #E2E5E9;
+      --hairline: #ECEEF1;
+      --fg: #18181B;
+      --muted: #666B75;
+      --primary: #0F766E;
+      --primary-fg: #FFFFFF;
+      --primary-tint: rgba(15, 118, 110, 0.11);
+      --primary-border: rgba(15, 118, 110, 0.28);
+      --success: #15803D;
+      --success-tint: rgba(21, 128, 61, 0.11);
+      --success-border: rgba(21, 128, 61, 0.28);
+      --warning: #B45309;
+      --warning-tint: rgba(180, 83, 9, 0.12);
+      --warning-border: rgba(180, 83, 9, 0.30);
+      --error: #B91C1C;
+      --error-tint: rgba(185, 28, 28, 0.11);
+      --error-border: rgba(185, 28, 28, 0.28);
+      --chart-1: #0F766E;
+      --chart-2: #D97706;
+      --chart-3: #2563EB;
+      --chart-4: #DC2626;
+      --chart-5: #0891B2;
+      --chart-6: #65A30D;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 14px 40px rgba(0, 0, 0, 0.18);
+      --backdrop: rgba(16, 18, 20, 0.45);
+      --nav-bg: rgba(255, 255, 255, 0.90);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0E0E10;
+        --card: #18181B;
+        --card-2: #222226;
+        --border: #2C2C32;
+        --hairline: #242429;
+        --fg: #F4F4F5;
+        --muted: #9A9AA3;
+        --primary: #2DD4BF;
+        --primary-fg: #042F2E;
+        --primary-tint: rgba(45, 212, 191, 0.14);
+        --primary-border: rgba(45, 212, 191, 0.34);
+        --success: #4ADE80;
+        --success-tint: rgba(74, 222, 128, 0.13);
+        --success-border: rgba(74, 222, 128, 0.30);
+        --warning: #FBBF24;
+        --warning-tint: rgba(251, 191, 36, 0.14);
+        --warning-border: rgba(251, 191, 36, 0.32);
+        --error: #F87171;
+        --error-tint: rgba(248, 113, 113, 0.14);
+        --error-border: rgba(248, 113, 113, 0.32);
+        --chart-1: #2DD4BF;
+        --chart-2: #FBBF24;
+        --chart-3: #60A5FA;
+        --chart-4: #F87171;
+        --chart-5: #22D3EE;
+        --chart-6: #A3E635;
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+        --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+        --backdrop: rgba(0, 0, 0, 0.62);
+        --nav-bg: rgba(24, 24, 27, 0.90);
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      min-height: 100dvh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button { cursor: pointer; background: none; border: none; padding: 0; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Layout Shell */
+    .app-shell {
+      max-width: 820px;
+      margin: 0 auto;
+      padding-top: calc(14px + var(--safe-top));
+      padding-left: calc(14px + var(--safe-left));
+      padding-right: calc(14px + var(--safe-right));
+      padding-bottom: calc(92px + var(--safe-bottom));
+    }
+
+    @media (min-width: 640px) {
+      .app-shell {
+        padding: 24px 24px 48px;
+      }
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    @media (min-width: 640px) {
+      .app-header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+    .app-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .app-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .month-picker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+      box-shadow: var(--shadow-sm);
+    }
+    @media (min-width: 640px) {
+      .month-picker { flex: 0 0 auto; }
+    }
+    .month-label {
+      min-width: 128px;
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 0 8px;
+      user-select: none;
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      color: var(--muted);
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .icon-btn:hover { background: var(--card-2); color: var(--fg); }
+    .icon-btn:active { transform: scale(0.96); }
+
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      box-shadow: var(--shadow-sm);
+      white-space: nowrap;
+      transition: background 140ms ease, border-color 140ms ease, transform 100ms ease;
+    }
+    .chip-btn:hover { background: var(--card-2); }
+    .chip-btn:active { transform: scale(0.97); }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+    .sync-dot.ok { background: var(--success); }
+    .sync-dot.pending { background: var(--warning); }
+    .sync-dot.err { background: var(--error); }
+
+    .desktop-only { display: none; }
+    .mobile-only { display: inline-flex; }
+    @media (min-width: 640px) {
+      .desktop-only { display: inline-flex; }
+      .mobile-only { display: none !important; }
+    }
+
+    /* Banner */
+    .banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .banner strong { color: var(--fg); }
+    .banner-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* Navigation Tabs: bottom dock on iPhone, top segmented bar on desktop */
+    .tab-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 6px calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      background: var(--nav-bg);
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      border-top: 1px solid var(--border);
+    }
+    .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 7px 6px;
+      border-radius: 10px;
+      color: var(--muted);
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .tab-btn .tab-name { font-size: 12px; font-weight: 600; }
+    .tab-btn .tab-sub { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tab-btn.active {
+      background: var(--primary-tint);
+      color: var(--primary);
+    }
+
+    @media (min-width: 640px) {
+      .tab-nav {
+        position: static;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 4px;
+        gap: 6px;
+        margin-bottom: 14px;
+        box-shadow: var(--shadow-sm);
+      }
+      .tab-btn {
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 10px 14px;
+        border-radius: 9px;
+      }
+      .tab-btn .tab-name { font-size: 14px; }
+      .tab-btn .tab-sub { font-size: 12px; }
+      .tab-btn.active {
+        background: var(--bg);
+        color: var(--fg);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-sm);
+      }
+      .tab-btn:not(.active):hover {
+        background: var(--card-2);
+        color: var(--fg);
+      }
+    }
+
+    /* Cards & Typography */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .summary-card {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 640px) {
+      .summary-card { padding: 20px; }
+    }
+    .summary-top {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .summary-top {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: space-between;
+      }
+    }
+    .summary-info { min-width: 0; flex: 1; }
+    .hero-label { font-size: 12px; font-weight: 500; color: var(--muted); }
+    .hero-value {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      margin-top: 4px;
+    }
+    @media (min-width: 640px) { .hero-value { font-size: 32px; } }
+    .hero-sub { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .meta-row strong { color: var(--fg); font-weight: 600; }
+
+    /* Status Tints */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .tint-success { background: var(--success-tint); color: var(--success); border-color: var(--success-border); }
+    .tint-warning { background: var(--warning-tint); color: var(--warning); border-color: var(--warning-border); }
+    .tint-error { background: var(--error-tint); color: var(--error); border-color: var(--error-border); }
+    .tint-primary { background: var(--primary-tint); color: var(--primary); border-color: var(--primary-border); }
+    .tint-muted { background: var(--card-2); color: var(--muted); border-color: var(--hairline); }
+
+    .text-success { color: var(--success) !important; }
+    .text-warning { color: var(--warning) !important; }
+    .text-error { color: var(--error) !important; }
+    .text-muted { color: var(--muted) !important; }
+
+    /* Action Buttons */
+    .action-stack {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    @media (min-width: 640px) {
+      .action-stack {
+        flex-direction: column;
+        align-items: stretch;
+        flex-shrink: 0;
+        min-width: 158px;
+      }
+    }
+    .action-row { display: flex; gap: 8px; width: 100%; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: opacity 140ms ease, background 140ms ease, transform 100ms ease;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-sm { padding: 7px 12px; font-size: 12.5px; border-radius: 9px; }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--fg); }
+    .btn-outline:hover { background: var(--card-2); }
+    .btn-danger-solid { background: var(--error); color: #FFFFFF; }
+
+    /* Progress Bar */
+    .progress-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .progress-track {
+      height: 10px;
+      width: 100%;
+      background: var(--card-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-track.slim { height: 8px; }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Stat Grid */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+    }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-value { font-size: 15px; font-weight: 650; margin-top: 2px; }
+    @media (min-width: 640px) { .stat-value { font-size: 16px; } }
+    .stat-note { font-size: 11.5px; color: var(--success); margin-top: 1px; }
+
+    /* Category Breakdown */
+    .cat-section {
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cat-bar {
+      height: 8px;
+      width: 100%;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      gap: 2px;
+      background: var(--card-2);
+    }
+    .cat-seg { height: 100%; transition: opacity 150ms ease; }
+    .cat-seg.dim { opacity: 0.28; }
+    .cat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--hairline);
+      color: var(--muted);
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .cat-chip:hover { background: var(--card-2); }
+    .cat-chip.selected {
+      background: var(--primary-tint);
+      color: var(--primary);
+      border-color: var(--primary-border);
+      font-weight: 600;
+    }
+    .cat-chip .cat-name { color: var(--fg); }
+    .cat-chip.selected .cat-name { color: var(--primary); }
+    .cat-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+
+    /* Daily Chart */
+    .chart-wrap {
+      padding-top: 12px;
+      border-top: 1px solid var(--hairline);
+    }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .chart-scroll { width: 100%; overflow-x: auto; }
+    .chart-svg { width: 100%; min-width: 280px; height: 76px; display: block; }
+
+    /* Ledger */
+    .ledger-card { overflow: hidden; }
+    .ledger-head {
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ledger-title-group { display: flex; align-items: center; gap: 8px; }
+    .ledger-title { margin: 0; font-size: 14px; font-weight: 650; }
+    .ledger-count { font-size: 12px; color: var(--muted); }
+    .filters-row {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .filters-row.open { display: flex; }
+    @media (min-width: 640px) {
+      .filters-row { display: flex !important; width: auto; }
+    }
+    .seg-pills {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      background: var(--card-2);
+      border-radius: 9px;
+      border: 1px solid var(--hairline);
+    }
+    .seg-pill {
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 7px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .seg-pill.active {
+      background: var(--card);
+      color: var(--fg);
+      box-shadow: var(--shadow-sm);
+      font-weight: 600;
+    }
+
+    .date-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 16px;
+      background: var(--card-2);
+      border-top: 1px solid var(--hairline);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .entry-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--hairline);
+      transition: background 120ms ease;
+    }
+    .entry-row:hover { background: var(--card-2); }
+    .entry-main { min-width: 0; flex: 1; }
+    .entry-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .entry-title { font-size: 14px; font-weight: 600; }
+    .entry-tag {
+      font-size: 11.5px;
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: var(--card-2);
+      color: var(--muted);
+    }
+    .entry-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .entry-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .entry-amount { font-size: 14.5px; font-weight: 650; }
+    .row-actions { display: flex; align-items: center; gap: 2px; }
+    .row-btn {
+      width: 30px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 7px;
+      color: var(--muted);
+    }
+    .row-btn:hover { background: var(--bg); color: var(--fg); }
+    .row-btn.del:hover { color: var(--error); }
+
+    .empty-state {
+      padding: 40px 18px;
+      text-align: center;
+      border-top: 1px solid var(--hairline);
+    }
+    .empty-state p { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); }
+
+    /* Inputs */
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--fg);
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .input-sm { padding: 7px 10px; font-size: 13px; border-radius: 8px; }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-tint);
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 130px; }
+    .search-wrap svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .search-wrap .input-sm { padding-left: 30px; }
+    @media (min-width: 640px) { .search-wrap { flex: 0 0 165px; } }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field-head { display: flex; align-items: center; justify-content: space-between; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .link-btn { font-size: 12px; font-weight: 600; color: var(--primary); }
+    .link-btn:hover { text-decoration: underline; }
+    .currency-field { position: relative; display: flex; align-items: center; }
+    .currency-prefix {
+      position: absolute;
+      left: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .currency-field .input {
+      padding-left: 48px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 520px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    /* Bottom Sheet Modals (native iPhone feel) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--backdrop);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    @media (min-width: 640px) {
+      .modal-overlay { align-items: center; padding: 16px; }
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 92dvh;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: sheetUp 210ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (min-width: 640px) {
+      .modal-sheet { border-radius: 16px; max-height: 88dvh; }
+    }
+    .modal-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+      margin: 8px auto 0;
+    }
+    @media (min-width: 640px) { .modal-handle { display: none; } }
+
+    @keyframes sheetUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .modal-head h2 { margin: 0; font-size: 16px; font-weight: 650; }
+    .modal-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .modal-body {
+      padding: 16px 18px calc(18px + var(--safe-bottom));
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .modal-body { padding: 18px; }
+    }
+    .modal-foot {
+      display: flex;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline);
+    }
+    .preview-box {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .type-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--hairline);
+    }
+    .type-btn {
+      padding: 8px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .type-btn.active {
+      background: var(--card);
+      color: var(--fg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Settings rows */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .setting-label { font-size: 14px; font-weight: 600; }
+    .setting-desc { font-size: 12px; color: var(--muted); margin-top: 1px; }
+    .divider { border-top: 1px solid var(--hairline); padding-top: 14px; }
+    .section-kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .sync-card {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sync-status-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .steps-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .steps-list li { margin-bottom: 4px; }
+    .steps-list strong { color: var(--fg); }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-row input { margin-top: 2px; accent-color: var(--primary); width: 16px; height: 16px; }
+    .confirm-box {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--error-border);
+      background: var(--error-tint);
+      color: var(--error);
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(84px + var(--safe-bottom));
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      font-size: 13px;
+      max-width: calc(100vw - 28px);
+      animation: toastPop 190ms ease-out;
+    }
+    @media (min-width: 640px) { .toast { bottom: 24px; } }
+    @keyframes toastPop {
+      from { opacity: 0; transform: translate(-50%, 8px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-btn { font-weight: 700; color: var(--primary); white-space: nowrap; }
+
+    .fade-in { animation: fadeIn 180ms ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <img src="./icons/apple-touch-icon.png" alt="" class="brand-icon" />
+          <div>
+            <h1 class="app-title">Monthly Expenses</h1>
+            <p class="app-sub">Personal, Mama &amp; Shanza</p>
+          </div>
+        </div>
+        <div class="header-actions mobile-only">
+          <button id="btn-sync-mobile" type="button" class="chip-btn" aria-label="Google Sheets sync">
+            <span id="sync-dot-mobile" class="sync-dot"></span>
+            Sheets
+          </button>
+          <button id="btn-settings-mobile" type="button" class="icon-btn" style="background:var(--card);border:1px solid var(--border);" aria-label="Settings">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="month-picker">
+          <button id="btn-prev-month" type="button" class="icon-btn" aria-label="Previous month">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <span id="month-label" class="month-label tabular"></span>
+          <button id="btn-next-month" type="button" class="icon-btn" aria-label="Next month">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+
+        <button id="btn-jump-today" type="button" class="chip-btn hidden">Today</button>
+
+        <button id="btn-sync" type="button" class="chip-btn desktop-only" title="Google Sheets sync & backup">
+          <span id="sync-dot" class="sync-dot"></span>
+          <span id="sync-btn-label">Google Sheets</span>
+        </button>
+
+        <button id="btn-settings" type="button" class="chip-btn desktop-only" aria-label="Settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          Settings
+        </button>
+      </div>
+    </header>
+
+    <!-- Sample Data Notice -->
+    <div id="sample-banner" class="banner hidden">
+      <div><strong>Sample data loaded</strong> so you can test Mama's budget &amp; Shanza's repayments right away.</div>
+      <div class="banner-actions">
+        <button id="btn-clear-sample" type="button" class="btn btn-outline btn-sm" style="flex:0;">Start fresh</button>
+        <button id="btn-dismiss-banner" type="button" class="icon-btn" style="width:28px;height:28px;" aria-label="Dismiss">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabs (Bottom Dock on iPhone, Top Segmented Bar on Desktop) -->
+    <nav class="tab-nav" aria-label="Expense tabs">
+      <button type="button" data-tab="personal" class="tab-btn active">
+        <span class="tab-name">Personal</span>
+        <span id="tab-sub-personal" class="tab-sub tabular"></span>
+      </button>
+      <button type="button" data-tab="mama" class="tab-btn">
+        <span class="tab-name">Mama</span>
+        <span id="tab-sub-mama" class="tab-sub tabular"></span>
+      </button>
+      <button type="button" data-tab="shanza" class="tab-btn">
+        <span class="tab-name">Shanza</span>
+        <span id="tab-sub-shanza" class="tab-sub tabular"></span>
+      </button>
+    </nav>
+
+    <main id="tab-content" class="fade-in"></main>
+  </div>
+
+  <!-- Add / Edit Entry Sheet -->
+  <div id="entry-modal" class="modal-overlay hidden">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="entry-modal-title">
+      <div class="modal-handle"></div>
+      <div class="modal-head">
+        <div>
+          <h2 id="entry-modal-title">Add Expense</h2>
+          <p id="entry-modal-subtitle"></p>
+        </div>
+        <button type="button" data-close-modal="entry-modal" class="icon-btn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="entry-form" class="modal-body">
+        <div id="entry-type-wrap" class="type-switch hidden">
+          <button type="button" data-entry-type="expense" class="type-btn">Expense</button>
+          <button type="button" data-entry-type="repayment" class="type-btn">Paid Back</button>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="entry-amount">Amount</label>
+            <button id="btn-fill-owed" type="button" class="link-btn hidden"></button>
+          </div>
+          <div class="currency-field">
+            <span id="entry-currency-prefix" class="currency-prefix"></span>
+            <input id="entry-amount" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0" class="input tabular" />
+          </div>
+          <div id="entry-live-preview" class="preview-box hidden tabular"></div>
+        </div>
+
+        <div class="field">
+          <label for="entry-title">Description</label>
+          <input id="entry-title" type="text" maxlength="80" required placeholder="e.g. Groceries, Medicine, Fuel" class="input" />
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="entry-date">Date</label>
+            <input id="entry-date" type="date" required class="input tabular" />
+          </div>
+          <div class="field">
+            <label id="entry-category-label" for="entry-category">Category</label>
+            <select id="entry-category" class="select"></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="entry-note">Note (optional)</label>
+          <input id="entry-note" type="text" maxlength="140" placeholder="Short detail or receipt note" class="input" />
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" data-close-modal="entry-modal" class="btn btn-outline">Cancel</button>
+          <button id="entry-submit-btn" type="submit" class="btn btn-primary">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mama Budget Sheet -->
+  <div id="budget-modal" class="modal-overlay hidden">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="budget-modal-title">
+      <div class="modal-handle"></div>
+      <div class="modal-head">
+        <div>
+          <h2 id="budget-modal-title">Mama's Monthly Budget</h2>
+          <p id="budget-modal-subtitle"></p>
+        </div>
+        <button type="button" data-close-modal="budget-modal" class="icon-btn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="budget-form" class="modal-body">
+        <div class="field">
+          <label for="budget-amount">Budget amount</label>
+          <div class="currency-field">
+            <span id="budget-currency-prefix" class="currency-prefix"></span>
+            <input id="budget-amount" type="number" step="1" min="0" inputmode="decimal" required placeholder="0" class="input tabular" />
+          </div>
+        </div>
+        <label class="check-row">
+          <input id="budget-set-default" type="checkbox" />
+          <span>Also use as default budget for future months without a custom amount.</span>
+        </label>
+        <div class="modal-foot">
+          <button type="button" data-close-modal="budget-modal" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Budget</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Google Sheets Sync & Backup Sheet -->
+  <div id="sync-modal" class="modal-overlay hidden">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+      <div class="modal-handle"></div>
+      <div class="modal-head">
+        <div>
+          <h2 id="sync-modal-title">Google Sheets Sync &amp; Backup</h2>
+          <p>Sync directly to your own Google Sheet — free &amp; private</p>
+        </div>
+        <button type="button" data-close-modal="sync-modal" class="icon-btn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="sync-card">
+          <div class="sync-status-line">
+            <span id="modal-sync-dot" class="sync-dot"></span>
+            <span id="modal-sync-status">Not connected yet</span>
+          </div>
+          <div id="modal-sync-detail" style="font-size:12px;color:var(--muted);">
+            Connect a Google Sheet via Apps Script to back up <strong>Expenses</strong>, <strong>Monthly Summary</strong>, and restore across devices.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="sync-url">Apps Script Web App URL</label>
+          <input id="sync-url" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec" class="input" style="font-size:14px;" />
+        </div>
+
+        <div class="field">
+          <label for="sync-token">Sync Passphrase (optional)</label>
+          <input id="sync-token" type="password" placeholder="Must match SYNC_TOKEN in your script" class="input" style="font-size:14px;" autocomplete="off" />
+        </div>
+
+        <label class="check-row">
+          <input id="sync-auto" type="checkbox" />
+          <span>Auto-backup to Google Sheets whenever I add, edit, or delete an entry.</span>
+        </label>
+
+        <div class="grid-2" style="gap:8px;">
+          <button id="btn-sync-save-test" type="button" class="btn btn-outline btn-sm">Save &amp; Test</button>
+          <button id="btn-sync-push" type="button" class="btn btn-primary btn-sm">Backup to Sheet</button>
+          <button id="btn-sync-merge" type="button" class="btn btn-outline btn-sm">Merge from Sheet</button>
+          <button id="btn-sync-pull" type="button" class="btn btn-outline btn-sm">Restore (Overwrite)</button>
+        </div>
+        <div id="sync-pull-confirm" class="confirm-box hidden">
+          <div>Replace all local expenses and settings on this device with the backup saved in your Google Sheet?</div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button id="btn-sync-pull-cancel" type="button" class="btn btn-outline btn-sm" style="flex:0;">Cancel</button>
+            <button id="btn-sync-pull-ok" type="button" class="btn btn-danger-solid btn-sm" style="flex:0;">Yes, restore</button>
+          </div>
+        </div>
+
+        <div class="divider">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <div class="section-kicker" style="margin:0;">One-Time Setup (2 mins)</div>
+            <button id="btn-copy-script" type="button" class="btn btn-outline btn-sm" style="flex:0;">Copy Script</button>
+          </div>
+          <ol class="steps-list">
+            <li>Create a new Google Sheet in Drive (e.g. <strong>Monthly Expenses</strong>).</li>
+            <li>Go to <strong>Extensions → Apps Script</strong> (on desktop/iPad browser is easiest).</li>
+            <li>Replace the code in <code>Code.gs</code> with the copied script.</li>
+            <li>Optional: set a secret <code>SYNC_TOKEN</code> at the top of the script.</li>
+            <li>Click <strong>Deploy → New deployment → Web app</strong> (Execute as: <strong>Me</strong>, Access: <strong>Anyone</strong>).</li>
+            <li>Copy the Web app URL, paste it above, and tap <strong>Save &amp; Test</strong>.</li>
+          </ol>
+          <textarea id="script-fallback" class="textarea hidden" rows="5" readonly style="margin-top:8px;font-size:12px;font-family:monospace;"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Sheet -->
+  <div id="settings-modal" class="modal-overlay hidden">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="modal-handle"></div>
+      <div class="modal-head">
+        <h2>Settings &amp; Data</h2>
+        <button type="button" data-close-modal="settings-modal" class="icon-btn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Currency</div>
+            <div class="setting-desc">Displayed across all tabs &amp; sheets</div>
+          </div>
+          <select id="setting-currency" class="select" style="width:auto;min-width:120px;padding:7px 10px;font-size:14px;">
+            <option value="Rs.">Rs. (PKR)</option>
+            <option value="$">$ (USD)</option>
+            <option value="£">£ (GBP)</option>
+            <option value="€">€ (EUR)</option>
+            <option value="AED">AED</option>
+            <option value="SAR">SAR</option>
+            <option value="₹">₹ (INR)</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Default Mama Budget</div>
+            <div class="setting-desc">Used when a new month starts</div>
+          </div>
+          <input id="setting-default-budget" type="number" step="1" min="0" inputmode="decimal" class="input tabular" style="width:128px;text-align:right;padding:7px 10px;font-size:15px;" />
+        </div>
+
+        <div class="divider">
+          <div class="section-kicker">Cloud Backup</div>
+          <button id="btn-open-sync-from-settings" type="button" class="btn btn-outline" style="width:100%;justify-content:space-between;">
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <span id="settings-sync-dot" class="sync-dot"></span>
+              Google Sheets Sync &amp; Backup
+            </span>
+            <span style="font-size:12px;color:var(--muted);">Configure →</span>
+          </button>
+        </div>
+
+        <div class="divider">
+          <div class="section-kicker">Local Export &amp; Backup</div>
+          <div class="grid-2" style="gap:8px;">
+            <button id="btn-export-csv" type="button" class="btn btn-outline btn-sm">Export Month CSV</button>
+            <button id="btn-export-json" type="button" class="btn btn-outline btn-sm">Backup All (JSON)</button>
+          </div>
+          <label class="btn btn-outline btn-sm" style="margin-top:8px;width:100%;border-style:dashed;cursor:pointer;">
+            Restore from JSON File
+            <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+          </label>
+        </div>
+
+        <div class="divider">
+          <div class="section-kicker">Install on iPhone</div>
+          <p style="margin:0;font-size:12.5px;color:var(--muted);line-height:1.5;">
+            In <strong>Safari</strong>, tap the <strong>Share</strong> icon (square with arrow), then tap <strong>Add to Home Screen</strong>. The app opens full-screen and works offline.
+          </p>
+        </div>
+
+        <div class="divider">
+          <div class="section-kicker">Manage Data</div>
+          <div class="grid-2" style="gap:8px;">
+            <button id="btn-load-sample" type="button" class="btn btn-outline btn-sm">Load Sample Data</button>
+            <button id="btn-reset-all" type="button" class="btn btn-sm tint-error">Clear All Data</button>
+          </div>
+          <div id="reset-confirm-box" class="confirm-box hidden" style="margin-top:10px;">
+            <div>Remove all local expenses, repayments, and custom budgets? (Your Google Sheet backup is not deleted.)</div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button id="btn-reset-cancel" type="button" class="btn btn-outline btn-sm" style="flex:0;">Cancel</button>
+              <button id="btn-reset-confirm" type="button" class="btn btn-danger-solid btn-sm" style="flex:0;">Yes, clear</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden">
+    <span id="toast-msg"></span>
+    <button id="toast-action" type="button" class="toast-btn hidden"></button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'monthly_expense_tracker_v1';
+      const SYNC_CONFIG_KEY = 'monthly_expense_tracker_gsync_v1';
+
+      // Exact Google Apps Script code copied via "Copy Script" button
+      const APPS_SCRIPT_CODE = `const SYNC_TOKEN = ''; // Optional: e.g. 'my-secret-123' (must match app Settings)
+
+const SHEET_EXPENSES = 'Expenses';
+const SHEET_SUMMARY = 'Monthly Summary';
+const SHEET_META = '_AppBackup';
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function checkAuth(token) {
+  if (!SYNC_TOKEN) return true;
+  return String(token || '') === String(SYNC_TOKEN);
+}
+
+function ensureSheet(ss, name) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  return sh;
+}
+
+function writeFormattedBackup(payload) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const entries = Array.isArray(payload.entries) ? payload.entries : [];
+  const currency = payload.currency || 'Rs.';
+  const defaultMamaBudget = Number(payload.defaultMamaBudget) || 0;
+  const mamaBudgets = (payload.mamaBudgets && typeof payload.mamaBudgets === 'object') ? payload.mamaBudgets : {};
+
+  const expSheet = ensureSheet(ss, SHEET_EXPENSES);
+  expSheet.clearContents();
+  const expHeaders = ['Date', 'Tab', 'Type', 'Title', 'Category', 'Amount', 'Signed Amount', 'Currency', 'Note', 'ID'];
+  const sorted = entries.slice().sort(function (a, b) {
+    if (a.date !== b.date) return String(b.date).localeCompare(String(a.date));
+    return String(b.id).localeCompare(String(a.id));
+  });
+  const expRows = sorted.map(function (e) {
+    const isRepay = e.type === 'repayment';
+    const amt = Math.round((Number(e.amount) || 0) * 100) / 100;
+    return [
+      e.date || '',
+      e.tab === 'mama' ? 'Mama' : e.tab === 'shanza' ? 'Shanza' : 'Personal',
+      isRepay ? 'Paid Back' : 'Expense',
+      e.title || '',
+      e.category || '',
+      amt,
+      isRepay ? -amt : amt,
+      currency,
+      e.note || '',
+      e.id || ''
+    ];
+  });
+  const allExp = [expHeaders].concat(expRows);
+  expSheet.getRange(1, 1, allExp.length, expHeaders.length).setValues(allExp);
+  expSheet.getRange(1, 1, 1, expHeaders.length).setFontWeight('bold');
+  expSheet.setFrozenRows(1);
+
+  const sumSheet = ensureSheet(ss, SHEET_SUMMARY);
+  sumSheet.clearContents();
+  const monthSet = {};
+  entries.forEach(function (e) {
+    if (e.date && String(e.date).length >= 7) monthSet[String(e.date).slice(0, 7)] = true;
+  });
+  Object.keys(mamaBudgets).forEach(function (mk) { monthSet[mk] = true; });
+  const months = Object.keys(monthSet).sort();
+
+  const sumHeaders = [
+    'Month', 'Personal Spent', 'Mama Budget', 'Mama Spent', 'Mama Repaid',
+    'Mama Left / (Owes)', 'Shanza Spent', 'Shanza Repaid', 'Shanza Net Month',
+    'Shanza Running Owed', 'Currency'
+  ];
+  let shanzaRunning = 0;
+  const sumRows = months.map(function (mk) {
+    let pSpent = 0, mSpent = 0, mRepaid = 0, sSpent = 0, sRepaid = 0;
+    entries.forEach(function (e) {
+      if (!e.date || String(e.date).slice(0, 7) !== mk) return;
+      const a = Number(e.amount) || 0;
+      if (e.tab === 'personal') pSpent += a;
+      else if (e.tab === 'mama') { if (e.type === 'repayment') mRepaid += a; else mSpent += a; }
+      else if (e.tab === 'shanza') { if (e.type === 'repayment') sRepaid += a; else sSpent += a; }
+    });
+    const mBudget = Object.prototype.hasOwnProperty.call(mamaBudgets, mk)
+      ? (Number(mamaBudgets[mk]) || 0) : defaultMamaBudget;
+    const mLeftOrOwes = mBudget - mSpent + mRepaid;
+    const sNet = sSpent - sRepaid;
+    shanzaRunning += sNet;
+    const r = function (n) { return Math.round(n * 100) / 100; };
+    return [mk, r(pSpent), r(mBudget), r(mSpent), r(mRepaid), r(mLeftOrOwes), r(sSpent), r(sRepaid), r(sNet), r(shanzaRunning), currency];
+  });
+  const allSum = [sumHeaders].concat(sumRows);
+  sumSheet.getRange(1, 1, allSum.length, sumHeaders.length).setValues(allSum);
+  sumSheet.getRange(1, 1, 1, sumHeaders.length).setFontWeight('bold');
+  sumSheet.setFrozenRows(1);
+
+  const metaSheet = ensureSheet(ss, SHEET_META);
+  metaSheet.clearContents();
+  const syncedAt = new Date().toISOString();
+  const json = JSON.stringify({
+    currency: currency,
+    defaultMamaBudget: defaultMamaBudget,
+    mamaBudgets: mamaBudgets,
+    entries: entries,
+    updatedAt: syncedAt
+  });
+  const chunkSize = 45000;
+  const rows = [['Key', 'Value'], ['updatedAt', syncedAt], ['entryCount', entries.length]];
+  let idx = 0;
+  for (let i = 0; i < json.length; i += chunkSize) {
+    rows.push(['chunk_' + idx, json.slice(i, i + chunkSize)]);
+    idx++;
+  }
+  rows.push(['chunkCount', idx]);
+  metaSheet.getRange(1, 1, rows.length, 2).setValues(rows);
+  metaSheet.getRange(1, 1, 1, 2).setFontWeight('bold');
+
+  return { ok: true, updatedAt: syncedAt, entryCount: entries.length };
+}
+
+function readBackup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const metaSheet = ss.getSheetByName(SHEET_META);
+  if (!metaSheet) return { ok: true, empty: true, data: null };
+  const values = metaSheet.getDataRange().getValues();
+  const map = {};
+  for (let i = 1; i < values.length; i++) map[String(values[i][0])] = values[i][1];
+  const chunkCount = Number(map.chunkCount) || 0;
+  if (chunkCount === 0) return { ok: true, empty: true, data: null };
+  let json = '';
+  for (let j = 0; j < chunkCount; j++) json += String(map['chunk_' + j] || '');
+  const parsed = JSON.parse(json);
+  return { ok: true, empty: false, data: parsed, updatedAt: map.updatedAt || parsed.updatedAt || null };
+}
+
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    const body = JSON.parse(raw);
+    if (!checkAuth(body.token)) return jsonResponse({ ok: false, error: 'Invalid sync passphrase.' });
+    const action = body.action || 'push';
+    if (action === 'ping') {
+      return jsonResponse({ ok: true, message: 'Connected to: ' + SpreadsheetApp.getActiveSpreadsheet().getName() });
+    }
+    if (action === 'pull') return jsonResponse(readBackup());
+    if (action === 'push') return jsonResponse(writeFormattedBackup(body.data || {}));
+    return jsonResponse({ ok: false, error: 'Unknown action: ' + action });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+}
+
+function doGet() {
+  return jsonResponse({ ok: true, service: 'Monthly Expense Tracker Sync' });
+}`;
+
+      const CATEGORIES = {
+        personal: {
+          expense: ['Food & Dining', 'Groceries', 'Transport & Fuel', 'Bills & Subscriptions', 'Shopping', 'Health', 'Mobile & Internet', 'Other']
+        },
+        mama: {
+          expense: ['Groceries', 'Medicine & Health', 'Utility Bills', 'Household', 'Transport', 'Domestic Help', 'Other'],
+          repayment: ['Bank Transfer', 'Cash', 'Easypaisa / JazzCash', 'Other']
+        },
+        shanza: {
+          expense: ['Food & Outing', 'Shopping', 'Online Orders', 'Transport', 'Bills & Mobile', 'Cash Lent', 'Other'],
+          repayment: ['Bank Transfer', 'Cash', 'Easypaisa / JazzCash', 'Other']
+        }
+      };
+
+      const CHART_VARS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
+
+      // --- Date & Math Helpers ---
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const getCurrentMonthKey = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+      };
+      const getTodayStr = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      };
+      const parseMonthKey = (mk) => {
+        const [year, month] = mk.split('-').map(Number);
+        return { year, month };
+      };
+      const shiftMonth = (mk, delta) => {
+        const { year, month } = parseMonthKey(mk);
+        const d = new Date(year, month - 1 + delta, 1);
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+      };
+      const formatMonthLabel = (mk) => {
+        const { year, month } = parseMonthKey(mk);
+        return new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      };
+      const formatShortMonth = (mk) => {
+        const { year, month } = parseMonthKey(mk);
+        return new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'short' });
+      };
+      const daysInMonth = (mk) => {
+        const { year, month } = parseMonthKey(mk);
+        return new Date(year, month, 0).getDate();
+      };
+      const defaultDateForMonth = (mk) => {
+        const today = getTodayStr();
+        if (today.startsWith(mk)) return today;
+        const { year, month } = parseMonthKey(mk);
+        return `${year}-${pad2(month)}-${pad2(Math.min(new Date().getDate(), daysInMonth(mk)))}`;
+      };
+      const formatDateHeading = (dateStr) => {
+        const today = getTodayStr();
+        const [ty, tm, td] = today.split('-').map(Number);
+        const yDate = new Date(ty, tm - 1, td - 1);
+        const yesterday = `${yDate.getFullYear()}-${pad2(yDate.getMonth() + 1)}-${pad2(yDate.getDate())}`;
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const pretty = new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
+        if (dateStr === today) return `Today · ${pretty}`;
+        if (dateStr === yesterday) return `Yesterday · ${pretty}`;
+        return pretty;
+      };
+      const makeId = () => 'e_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      const toCents = (n) => Number.isFinite(Number(n)) ? Math.round(Number(n) * 100) : 0;
+      const fromCents = (c) => c / 100;
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+      // --- Seed Data ---
+      function createSampleState() {
+        const cur = getCurrentMonthKey();
+        const prev = shiftMonth(cur, -1);
+        const todayDay = new Date().getDate();
+        const dCur = (off) => {
+          const { year, month } = parseMonthKey(cur);
+          return `${year}-${pad2(month)}-${pad2(Math.max(1, Math.min(daysInMonth(cur), todayDay - off)))}`;
+        };
+        const dPrev = (day) => {
+          const { year, month } = parseMonthKey(prev);
+          return `${year}-${pad2(month)}-${pad2(Math.max(1, Math.min(daysInMonth(prev), day)))}`;
+        };
+        return {
+          currency: 'Rs.',
+          defaultMamaBudget: 30000,
+          mamaBudgets: { [prev]: 25000, [cur]: 30000 },
+          sampleBannerVisible: true,
+          entries: [
+            { id: makeId(), tab: 'personal', type: 'expense', amount: 1850, title: 'Lunch with colleagues', category: 'Food & Dining', date: dCur(0), note: '' },
+            { id: makeId(), tab: 'personal', type: 'expense', amount: 4200, title: 'Fuel refill', category: 'Transport & Fuel', date: dCur(1), note: 'Full tank' },
+            { id: makeId(), tab: 'personal', type: 'expense', amount: 1200, title: 'Monthly mobile package', category: 'Mobile & Internet', date: dCur(3), note: '' },
+            { id: makeId(), tab: 'personal', type: 'expense', amount: 950, title: 'Coffee & bakery', category: 'Food & Dining', date: dCur(4), note: '' },
+            { id: makeId(), tab: 'personal', type: 'expense', amount: 3400, title: 'Shopping', category: 'Shopping', date: dCur(6), note: '' },
+            { id: makeId(), tab: 'mama', type: 'expense', amount: 11800, title: 'Monthly groceries (Imtiaz)', category: 'Groceries', date: dCur(1), note: 'Flour, oil, rice & pantry' },
+            { id: makeId(), tab: 'mama', type: 'expense', amount: 4650, title: 'Pharmacy & medicines', category: 'Medicine & Health', date: dCur(2), note: '' },
+            { id: makeId(), tab: 'mama', type: 'expense', amount: 5250, title: 'Electricity bill', category: 'Utility Bills', date: dCur(5), note: '' },
+            { id: makeId(), tab: 'mama', type: 'expense', amount: 2800, title: 'Vegetables & fruit', category: 'Groceries', date: dCur(0), note: 'Weekly market run' },
+            { id: makeId(), tab: 'shanza', type: 'expense', amount: 2450, title: 'Dinner split', category: 'Food & Outing', date: dCur(1), note: '' },
+            { id: makeId(), tab: 'shanza', type: 'expense', amount: 3100, title: 'Daraz skincare order', category: 'Online Orders', date: dCur(3), note: 'Paid COD' },
+            { id: makeId(), tab: 'shanza', type: 'repayment', amount: 3000, title: 'Partial payback', category: 'Bank Transfer', date: dCur(2), note: 'Via SadaPay' },
+            { id: makeId(), tab: 'shanza', type: 'expense', amount: 1200, title: 'Ride & chai', category: 'Transport', date: dCur(0), note: '' },
+            { id: makeId(), tab: 'mama', type: 'expense', amount: 12900, title: 'Monthly groceries', category: 'Groceries', date: dPrev(6), note: '' },
+            { id: makeId(), tab: 'mama', type: 'expense', amount: 6100, title: 'Electricity & gas bills', category: 'Utility Bills', date: dPrev(14), note: '' },
+            { id: makeId(), tab: 'mama', type: 'expense', amount: 5400, title: 'Checkup & medicines', category: 'Medicine & Health', date: dPrev(19), note: '' },
+            { id: makeId(), tab: 'mama', type: 'expense', amount: 3000, title: 'Kitchen repair', category: 'Household', date: dPrev(24), note: '' },
+            { id: makeId(), tab: 'shanza', type: 'expense', amount: 4500, title: 'Jacket from sale', category: 'Shopping', date: dPrev(11), note: '' },
+            { id: makeId(), tab: 'shanza', type: 'repayment', amount: 3000, title: 'Bank transfer', category: 'Bank Transfer', date: dPrev(22), note: '' },
+            { id: makeId(), tab: 'personal', type: 'expense', amount: 3800, title: 'Fuel refill', category: 'Transport & Fuel', date: dPrev(9), note: '' }
+          ]
+        };
+      }
+
+      const createEmptyState = () => ({ currency: 'Rs.', defaultMamaBudget: 0, mamaBudgets: {}, sampleBannerVisible: false, entries: [] });
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createSampleState();
+          const p = JSON.parse(raw);
+          if (!p || !Array.isArray(p.entries)) return createSampleState();
+          return {
+            currency: p.currency || 'Rs.',
+            defaultMamaBudget: Number(p.defaultMamaBudget) || 0,
+            mamaBudgets: p.mamaBudgets && typeof p.mamaBudgets === 'object' ? p.mamaBudgets : {},
+            sampleBannerVisible: Boolean(p.sampleBannerVisible),
+            entries: p.entries
+          };
+        } catch { return createSampleState(); }
+      }
+
+      function loadSyncConfig() {
+        try {
+          const raw = localStorage.getItem(SYNC_CONFIG_KEY);
+          if (!raw) return { url: '', token: '', autoSync: true, lastSyncedAt: null, pending: false, lastError: '' };
+          const c = JSON.parse(raw);
+          return {
+            url: String(c.url || '').trim(),
+            token: String(c.token || ''),
+            autoSync: c.autoSync !== false,
+            lastSyncedAt: c.lastSyncedAt || null,
+            pending: Boolean(c.pending),
+            lastError: String(c.lastError || '')
+          };
+        } catch { return { url: '', token: '', autoSync: true, lastSyncedAt: null, pending: false, lastError: '' }; }
+      }
+
+      let state = loadState();
+      let syncCfg = loadSyncConfig();
+      let activeTab = 'personal';
+      let currentMonth = getCurrentMonthKey();
+      let searchQuery = '';
+      let categoryFilter = 'all';
+      let shanzaTypeFilter = 'all';
+      let mobileFiltersOpen = false;
+      let editingEntryId = null;
+      let modalEntryType = 'expense';
+      let toastTimer = null;
+      let lastUndoFn = null;
+      let autoSyncTimer = null;
+      let syncInFlight = false;
+
+      function saveSyncConfig() {
+        try { localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(syncCfg)); } catch {}
+        updateSyncUI();
+      }
+
+      function saveState(triggerSync = true) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        if (triggerSync && syncCfg.url && syncCfg.autoSync) {
+          syncCfg.pending = true;
+          syncCfg.lastError = '';
+          saveSyncConfig();
+          clearTimeout(autoSyncTimer);
+          autoSyncTimer = setTimeout(() => { pushToSheets({ silent: true }); }, 1400);
+        }
+      }
+
+      // --- Google Sheets Sync API (uses text/plain to bypass Apps Script CORS preflight on iOS Safari) ---
+      async function callSheetsApi(action, dataPayload) {
+        if (!syncCfg.url) throw new Error('Please enter your Apps Script Web App URL first.');
+        const res = await fetch(syncCfg.url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action,
+            token: syncCfg.token || '',
+            data: dataPayload || undefined
+          })
+        });
+        const text = await res.text();
+        let json;
+        try { json = JSON.parse(text); }
+        catch { throw new Error('Unexpected response. Check your Web App URL & make sure access is set to "Anyone".'); }
+        if (!json.ok) throw new Error(json.error || 'Google Sheets sync failed.');
+        return json;
+      }
+
+      async function pushToSheets(opts = {}) {
+        if (!syncCfg.url || syncInFlight) return;
+        if (!navigator.onLine) {
+          syncCfg.pending = true;
+          syncCfg.lastError = 'Offline — will sync when connected';
+          saveSyncConfig();
+          if (!opts.silent) showToast('Offline — queued for Google Sheets sync');
+          return;
+        }
+        syncInFlight = true;
+        updateSyncUI();
+        try {
+          const out = await callSheetsApi('push', {
+            currency: state.currency,
+            defaultMamaBudget: state.defaultMamaBudget,
+            mamaBudgets: state.mamaBudgets,
+            entries: state.entries
+          });
+          syncCfg.lastSyncedAt = out.updatedAt || new Date().toISOString();
+          syncCfg.pending = false;
+          syncCfg.lastError = '';
+          saveSyncConfig();
+          if (!opts.silent) showToast(`Backed up ${out.entryCount ?? state.entries.length} entries to Google Sheets`);
+        } catch (err) {
+          syncCfg.lastError = String(err.message || err);
+          syncCfg.pending = true;
+          saveSyncConfig();
+          if (!opts.silent) showToast(syncCfg.lastError);
+        } finally {
+          syncInFlight = false;
+          updateSyncUI();
+        }
+      }
+
+      async function pullFromSheets(mode = 'overwrite') {
+        if (!syncCfg.url || syncInFlight) return;
+        syncInFlight = true;
+        updateSyncUI();
+        try {
+          const out = await callSheetsApi('pull');
+          if (out.empty || !out.data || !Array.isArray(out.data.entries)) {
+            showToast('No backup found in this Google Sheet yet');
+            return;
+          }
+          const remote = out.data;
+          if (mode === 'merge') {
+            const byId = new Map();
+            remote.entries.forEach(e => { if (e && e.id) byId.set(e.id, e); });
+            state.entries.forEach(e => { if (e && e.id) byId.set(e.id, e); });
+            state.entries = Array.from(byId.values());
+            state.mamaBudgets = { ...(remote.mamaBudgets || {}), ...state.mamaBudgets };
+            if (!state.defaultMamaBudget && remote.defaultMamaBudget) state.defaultMamaBudget = Number(remote.defaultMamaBudget) || 0;
+            state.sampleBannerVisible = false;
+            saveState(true);
+            render();
+            showToast(`Merged! ${state.entries.length} total entries`);
+          } else {
+            state = {
+              currency: remote.currency || 'Rs.',
+              defaultMamaBudget: Number(remote.defaultMamaBudget) || 0,
+              mamaBudgets: remote.mamaBudgets && typeof remote.mamaBudgets === 'object' ? remote.mamaBudgets : {},
+              sampleBannerVisible: false,
+              entries: remote.entries
+            };
+            saveState(false);
+            render();
+            showToast(`Restored ${state.entries.length} entries from Google Sheets`);
+          }
+          syncCfg.lastSyncedAt = out.updatedAt || new Date().toISOString();
+          syncCfg.pending = false;
+          syncCfg.lastError = '';
+          saveSyncConfig();
+        } catch (err) {
+          syncCfg.lastError = String(err.message || err);
+          saveSyncConfig();
+          showToast(syncCfg.lastError);
+        } finally {
+          syncInFlight = false;
+          updateSyncUI();
+        }
+      }
+
+      async function testSheetsConnection() {
+        const urlInput = document.getElementById('sync-url').value.trim();
+        const tokInput = document.getElementById('sync-token').value;
+        syncCfg.url = urlInput;
+        syncCfg.token = tokInput;
+        syncCfg.autoSync = document.getElementById('sync-auto').checked;
+        saveSyncConfig();
+        if (!urlInput) {
+          showToast('Enter your Apps Script Web App URL');
+          return;
+        }
+        syncInFlight = true;
+        updateSyncUI();
+        try {
+          const out = await callSheetsApi('ping');
+          syncCfg.lastError = '';
+          saveSyncConfig();
+          showToast(out.message || 'Connected to Google Sheets!');
+        } catch (err) {
+          syncCfg.lastError = String(err.message || err);
+          saveSyncConfig();
+          showToast(syncCfg.lastError);
+        } finally {
+          syncInFlight = false;
+          updateSyncUI();
+        }
+      }
+
+      function formatSyncTime(iso) {
+        if (!iso) return 'Never';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return 'Recently';
+        const diffSec = Math.round((Date.now() - d.getTime()) / 1000);
+        if (diffSec < 45) return 'Just now';
+        if (diffSec < 3600) return `${Math.round(diffSec / 60)}m ago`;
+        return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      }
+
+      function updateSyncUI() {
+        let dotClass = 'sync-dot';
+        let label = 'Google Sheets';
+        let statusText = 'Not connected yet';
+        let detail = 'Connect a Google Sheet via Apps Script to back up Expenses, Monthly Summary, and restore across devices.';
+
+        if (syncInFlight) {
+          dotClass = 'sync-dot pending';
+          label = 'Syncing…';
+          statusText = 'Syncing with Google Sheets…';
+          detail = 'Please wait a moment.';
+        } else if (!syncCfg.url) {
+          dotClass = 'sync-dot';
+        } else if (syncCfg.lastError) {
+          dotClass = 'sync-dot err';
+          label = 'Sync issue';
+          statusText = 'Sync paused / error';
+          detail = syncCfg.lastError;
+        } else if (syncCfg.pending) {
+          dotClass = 'sync-dot pending';
+          label = 'Pending';
+          statusText = 'Changes waiting to sync';
+          detail = `Last backup: ${formatSyncTime(syncCfg.lastSyncedAt)}`;
+        } else if (syncCfg.lastSyncedAt) {
+          dotClass = 'sync-dot ok';
+          label = 'Synced';
+          statusText = 'Connected & backed up';
+          detail = `Last synced: ${formatSyncTime(syncCfg.lastSyncedAt)}`;
+        } else {
+          dotClass = 'sync-dot ok';
+          label = 'Connected';
+          statusText = 'URL saved — ready to back up';
+          detail = 'Tap "Backup to Sheet" to create your first snapshot.';
+        }
+
+        ['sync-dot', 'sync-dot-mobile', 'modal-sync-dot', 'settings-sync-dot'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.className = dotClass;
+        });
+        const lbl = document.getElementById('sync-btn-label');
+        if (lbl) lbl.textContent = label;
+        const st = document.getElementById('modal-sync-status');
+        if (st) st.textContent = statusText;
+        const dt = document.getElementById('modal-sync-detail');
+        if (dt) dt.textContent = detail;
+      }
+
+      // --- Formatting ---
+      function fmtMoney(amount, opts = {}) {
+        const cents = toCents(amount);
+        const abs = Math.abs(cents) / 100;
+        const hasFrac = Math.abs(cents % 100) !== 0;
+        const num = abs.toLocaleString('en-US', { minimumFractionDigits: hasFrac ? 2 : 0, maximumFractionDigits: 2 });
+        const sym = state.currency;
+        const sp = sym.length > 1 ? ' ' : '';
+        const sign = opts.showSign ? (cents < 0 ? '−' : (cents > 0 ? '+' : '')) : (cents < 0 ? '−' : '');
+        return `${sign}${sym}${sp}${num}`;
+      }
+      function fmtCompact(amount) {
+        const abs = Math.abs(amount);
+        const sym = state.currency;
+        const sp = sym.length > 1 ? ' ' : '';
+        if (abs >= 1000000) return `${sym}${sp}${(abs / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+        if (abs >= 10000) return `${sym}${sp}${(abs / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+        return fmtMoney(abs);
+      }
+
+      // --- Stats Calculations ---
+      const getMamaBudget = (mk) => Object.prototype.hasOwnProperty.call(state.mamaBudgets, mk)
+        ? (Number(state.mamaBudgets[mk]) || 0) : (Number(state.defaultMamaBudget) || 0);
+      const getMonthEntries = (tab, mk) => state.entries.filter(e => e.tab === tab && e.date.startsWith(mk));
+
+      function calcPersonal(mk) {
+        const entries = getMonthEntries('personal', mk);
+        let totalCents = 0;
+        const byCat = {};
+        const byDay = {};
+        entries.forEach(e => {
+          const c = toCents(e.amount);
+          totalCents += c;
+          byCat[e.category] = (byCat[e.category] || 0) + c;
+          const day = Number(e.date.slice(8, 10));
+          byDay[day] = (byDay[day] || 0) + c;
+        });
+        const div = mk === getCurrentMonthKey() ? Math.max(1, new Date().getDate()) : daysInMonth(mk);
+        const categories = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([name, c], i) => ({
+          name, amount: fromCents(c), pct: totalCents > 0 ? (c / totalCents) * 100 : 0, color: CHART_VARS[i % CHART_VARS.length]
+        }));
+        return { entries, total: fromCents(totalCents), count: entries.length, dailyAvg: fromCents(Math.round(totalCents / div)), topCategory: categories[0] || null, categories, byDay };
+      }
+
+      function calcMama(mk) {
+        const entries = getMonthEntries('mama', mk);
+        let spentCents = 0, repaidCents = 0;
+        const byCat = {};
+        entries.forEach(e => {
+          const c = toCents(e.amount);
+          if (e.type === 'repayment') repaidCents += c;
+          else { spentCents += c; byCat[e.category] = (byCat[e.category] || 0) + c; }
+        });
+        const budgetCents = toCents(getMamaBudget(mk));
+        const netLeftCents = budgetCents - spentCents + repaidCents;
+        const categories = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([name, c], i) => ({
+          name, amount: fromCents(c), pct: spentCents > 0 ? (c / spentCents) * 100 : 0, color: CHART_VARS[i % CHART_VARS.length]
+        }));
+        return {
+          entries, budget: fromCents(budgetCents), spent: fromCents(spentCents), repaid: fromCents(repaidCents),
+          netLeft: fromCents(netLeftCents), left: fromCents(Math.max(0, netLeftCents)), owes: fromCents(netLeftCents < 0 ? Math.abs(netLeftCents) : 0),
+          pctUsed: budgetCents > 0 ? Math.max(0, ((spentCents - repaidCents) / budgetCents) * 100) : 0, categories
+        };
+      }
+
+      function calcShanza(mk) {
+        const entries = getMonthEntries('shanza', mk);
+        let mSpentC = 0, mRepaidC = 0;
+        const byCat = {};
+        entries.forEach(e => {
+          const c = toCents(e.amount);
+          if (e.type === 'repayment') mRepaidC += c;
+          else { mSpentC += c; byCat[e.category] = (byCat[e.category] || 0) + c; }
+        });
+        let pSpentC = 0, pRepaidC = 0, allSpentC = 0, allRepaidC = 0;
+        state.entries.forEach(e => {
+          if (e.tab !== 'shanza') return;
+          const eMk = e.date.slice(0, 7);
+          const c = toCents(e.amount);
+          if (eMk < mk) { if (e.type === 'repayment') pRepaidC += c; else pSpentC += c; }
+          if (eMk <= mk) { if (e.type === 'repayment') allRepaidC += c; else allSpentC += c; }
+        });
+        const categories = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([name, c], i) => ({
+          name, amount: fromCents(c), pct: mSpentC > 0 ? (c / mSpentC) * 100 : 0, color: CHART_VARS[i % CHART_VARS.length]
+        }));
+        return {
+          entries, monthSpent: fromCents(mSpentC), monthRepaid: fromCents(mRepaidC), monthNet: fromCents(mSpentC - mRepaidC),
+          priorBalance: fromCents(pSpentC - pRepaidC), totalBalance: fromCents(allSpentC - allRepaidC),
+          allSpent: fromCents(allSpentC), allRepaid: fromCents(allRepaidC),
+          repaidPct: allSpentC > 0 ? Math.min(100, (allRepaidC / allSpentC) * 100) : 0, categories
+        };
+      }
+
+      // --- SVG Icons ---
+      const icPlus = (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`;
+      const icDown = (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>`;
+      const icEdit = (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`;
+      const icTrash = (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>`;
+      const icSearch = () => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>`;
+      const icFilter = () => `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>`;
+
+      // --- Render Helpers ---
+      function renderHeaderAndTabs() {
+        document.getElementById('month-label').textContent = formatMonthLabel(currentMonth);
+        document.getElementById('btn-jump-today').classList.toggle('hidden', currentMonth === getCurrentMonthKey());
+        document.getElementById('sample-banner').classList.toggle('hidden', !(state.sampleBannerVisible && state.entries.length > 0));
+
+        const p = calcPersonal(currentMonth);
+        const m = calcMama(currentMonth);
+        const s = calcShanza(currentMonth);
+
+        const subP = document.getElementById('tab-sub-personal');
+        subP.textContent = p.total > 0 ? fmtCompact(p.total) : 'No spend';
+        subP.className = 'tab-sub tabular';
+
+        const subM = document.getElementById('tab-sub-mama');
+        if (m.budget <= 0) { subM.textContent = m.spent > 0 ? fmtCompact(m.spent) : 'No budget'; subM.className = 'tab-sub tabular'; }
+        else if (m.owes > 0) { subM.textContent = `Owes ${fmtCompact(m.owes)}`; subM.className = 'tab-sub tabular text-error'; }
+        else { subM.textContent = `${fmtCompact(m.left)} left`; subM.className = 'tab-sub tabular text-success'; }
+
+        const subS = document.getElementById('tab-sub-shanza');
+        if (s.totalBalance > 0) { subS.textContent = `Owes ${fmtCompact(s.totalBalance)}`; subS.className = 'tab-sub tabular text-warning'; }
+        else if (s.totalBalance < 0) { subS.textContent = `Credit ${fmtCompact(Math.abs(s.totalBalance))}`; subS.className = 'tab-sub tabular text-success'; }
+        else { subS.textContent = 'Settled'; subS.className = 'tab-sub tabular'; }
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === activeTab);
+        });
+        updateSyncUI();
+      }
+
+      function renderCategoryBar(categories) {
+        if (!categories.length) return '';
+        const segs = categories.map(c =>
+          `<button type="button" data-filter-cat="${esc(c.name)}" class="cat-seg ${categoryFilter !== 'all' && categoryFilter !== c.name ? 'dim' : ''}" style="width:${Math.max(2, c.pct).toFixed(2)}%;background:${c.color};" title="${esc(c.name)}: ${fmtMoney(c.amount)}"></button>`
+        ).join('');
+        const chips = categories.map(c =>
+          `<button type="button" data-filter-cat="${esc(c.name)}" class="cat-chip tabular ${categoryFilter === c.name ? 'selected' : ''}">
+            <span class="cat-dot" style="background:${c.color};"></span>
+            <span class="cat-name">${esc(c.name)}</span>
+            <span>${fmtCompact(c.amount)}</span>
+          </button>`
+        ).join('');
+        return `<div class="cat-section"><div class="cat-bar">${segs}</div><div class="cat-chips">${chips}</div></div>`;
+      }
+
+      function renderDailyChart(byDay, mk) {
+        const totalDays = daysInMonth(mk);
+        let maxC = 0;
+        const vals = [];
+        for (let d = 1; d <= totalDays; d++) {
+          const v = byDay[d] || 0;
+          if (v > maxC) maxC = v;
+          vals.push({ day: d, c: v });
+        }
+        if (maxC === 0) return '';
+        const w = 640, h = 72, chartH = 54, step = w / totalDays, barW = Math.max(4, step - 4);
+        const todayDay = getTodayStr().startsWith(mk) ? new Date().getDate() : -1;
+        const bars = vals.map(({ day, c }, i) => {
+          const x = i * step + (step - barW) / 2;
+          const bh = c > 0 ? Math.max(3, (c / maxC) * (chartH - 4)) : 2;
+          const y = chartH - bh;
+          const fill = c > 0 ? 'var(--primary)' : 'var(--border)';
+          const op = day === todayDay ? '1' : (c > 0 ? '0.78' : '0.65');
+          const tick = day === 1 || day === 5 || day === 10 || day === 15 || day === 20 || day === 25 || day === totalDays;
+          return `<g><title>${formatShortMonth(mk)} ${day}: ${fmtMoney(fromCents(c))}</title><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${fill}" opacity="${op}"></rect>${tick ? `<text x="${(x + barW / 2).toFixed(1)}" y="${h - 2}" text-anchor="middle" font-size="12" fill="var(--muted)">${day}</text>` : ''}</g>`;
+        }).join('');
+        return `<div class="chart-wrap"><div class="chart-header"><span>Daily spending (${formatShortMonth(mk)})</span><span class="tabular">Peak: ${fmtMoney(fromCents(maxC))}</span></div><div class="chart-scroll"><svg viewBox="0 0 ${w} ${h}" class="chart-svg" role="img" aria-label="Daily spending">${bars}</svg></div></div>`;
+      }
+
+      function renderLedger(allEntries, tab, catPresets) {
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = allEntries.filter(e => {
+          if (tab === 'shanza' && shanzaTypeFilter !== 'all' && e.type !== shanzaTypeFilter) return false;
+          if (categoryFilter !== 'all' && e.category !== categoryFilter) return false;
+          if (q && !`${e.title} ${e.category} ${e.note || ''}`.toLowerCase().includes(q)) return false;
+          return true;
+        }).sort((a, b) => a.date !== b.date ? b.date.localeCompare(a.date) : b.id.localeCompare(a.id));
+
+        const hasFilters = q !== '' || categoryFilter !== 'all' || (tab === 'shanza' && shanzaTypeFilter !== 'all');
+        const catSet = new Set(catPresets);
+        allEntries.forEach(e => catSet.add(e.category));
+        const catOptions = Array.from(catSet).map(c => `<option value="${esc(c)}" ${categoryFilter === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
+
+        let listHtml = '';
+        if (filtered.length === 0) {
+          if (allEntries.length === 0) {
+            listHtml = `<div class="empty-state"><p>No entries recorded for this month yet.</p><button type="button" data-open-entry="expense" class="btn btn-primary btn-sm" style="flex:0;">${icPlus(14)} Record first expense</button></div>`;
+          } else {
+            listHtml = `<div class="empty-state"><p>No entries match your filter.</p><button type="button" id="btn-clear-filters" class="link-btn">Clear filters</button></div>`;
+          }
+        } else {
+          const groups = [], gMap = new Map();
+          filtered.forEach(e => {
+            if (!gMap.has(e.date)) { const g = { date: e.date, items: [], netC: 0 }; gMap.set(e.date, g); groups.push(g); }
+            const g = gMap.get(e.date);
+            g.items.push(e);
+            g.netC += e.type === 'repayment' ? -toCents(e.amount) : toCents(e.amount);
+          });
+          listHtml = groups.map(g => {
+            const subLbl = tab === 'personal' ? fmtMoney(fromCents(g.netC)) : (g.netC < 0 ? `Paid ${fmtMoney(fromCents(Math.abs(g.netC)))}` : fmtMoney(fromCents(g.netC)));
+            const rows = g.items.map(e => {
+              const repay = e.type === 'repayment';
+              return `
+                <div class="entry-row">
+                  <div class="entry-main">
+                    <div class="entry-top">
+                      <span class="entry-title">${esc(e.title)}</span>
+                      ${repay ? `<span class="pill tint-success" style="font-size:11px;padding:1px 7px;">Paid back</span><span class="text-muted" style="font-size:12px;">${esc(e.category)}</span>` : `<span class="entry-tag">${esc(e.category)}</span>`}
+                    </div>
+                    ${e.note ? `<div class="entry-note truncate">${esc(e.note)}</div>` : ''}
+                  </div>
+                  <div class="entry-right">
+                    <span class="entry-amount tabular ${repay ? 'text-success' : ''}">${repay ? '−' : ''}${fmtMoney(e.amount)}</span>
+                    <div class="row-actions">
+                      <button type="button" data-edit-id="${esc(e.id)}" class="row-btn" aria-label="Edit">${icEdit()}</button>
+                      <button type="button" data-delete-id="${esc(e.id)}" class="row-btn del" aria-label="Delete">${icTrash()}</button>
+                    </div>
+                  </div>
+                </div>`;
+            }).join('');
+            return `<section><div class="date-group-head"><span>${formatDateHeading(g.date)}</span><span class="tabular">${subLbl}</span></div>${rows}</section>`;
+          }).join('');
+        }
+
+        const shanzaPills = tab === 'shanza' ? `
+          <div class="seg-pills">
+            ${[['all', 'All'], ['expense', 'Expenses'], ['repayment', 'Paid back']].map(([v, l]) =>
+              `<button type="button" data-shanza-filter="${v}" class="seg-pill ${shanzaTypeFilter === v ? 'active' : ''}">${l}</button>`
+            ).join('')}
+          </div>` : '';
+
+        return `
+          <section class="card ledger-card">
+            <div class="ledger-head">
+              <div class="ledger-title-group">
+                <h2 class="ledger-title">Entries</h2>
+                <span class="ledger-count tabular">${filtered.length}${filtered.length !== allEntries.length ? ` of ${allEntries.length}` : ''}</span>
+              </div>
+              <button type="button" id="btn-toggle-filters" class="chip-btn mobile-only ${hasFilters ? 'tint-primary' : ''}">${icFilter()} Filter${hasFilters ? ' •' : ''}</button>
+              <div class="filters-row ${mobileFiltersOpen ? 'open' : ''}">
+                ${shanzaPills}
+                <div class="search-wrap">${icSearch()}<input id="ledger-search" type="search" value="${esc(searchQuery)}" placeholder="Search..." class="input input-sm" /></div>
+                <select id="ledger-category-filter" class="select input-sm" style="width:auto;max-width:155px;" aria-label="Filter by category">
+                  <option value="all">All categories</option>${catOptions}
+                </select>
+              </div>
+            </div>
+            ${listHtml}
+          </section>`;
+      }
+
+      function renderPersonalTab() {
+        const s = calcPersonal(currentMonth);
+        return `
+          <section class="card summary-card">
+            <div class="summary-top">
+              <div class="summary-info">
+                <div class="hero-label">Total spent in ${formatMonthLabel(currentMonth)}</div>
+                <div class="hero-value tabular">${fmtMoney(s.total)}</div>
+                <div class="meta-row tabular">
+                  <span>Daily avg: <strong>${fmtMoney(s.dailyAvg)}</strong></span>
+                  <span>Entries: <strong>${s.count}</strong></span>
+                  ${s.topCategory ? `<span>Top: <strong>${esc(s.topCategory.name)}</strong> (${s.topCategory.pct.toFixed(0)}%)</span>` : ''}
+                </div>
+              </div>
+              <div class="action-stack">
+                <button type="button" data-open-entry="expense" class="btn btn-primary">${icPlus()} Add Expense</button>
+              </div>
+            </div>
+            ${renderCategoryBar(s.categories)}
+            ${renderDailyChart(s.byDay, currentMonth)}
+          </section>
+          ${renderLedger(s.entries, 'personal', CATEGORIES.personal.expense)}`;
+      }
+
+      function renderMamaTab() {
+        const s = calcMama(currentMonth);
+        let pillCls = 'tint-muted', pillTxt = 'Budget not set', headline = 'No monthly budget set yet', sub = 'Set a budget for Mama to track remaining or owed amount.', valCls = '', barCol = 'var(--primary)';
+        if (s.budget > 0) {
+          if (s.owes > 0) {
+            pillCls = 'tint-error'; pillTxt = 'Over budget'; headline = `Mama owes you ${fmtMoney(s.owes)}`;
+            sub = `Budget exceeded by ${fmtMoney(s.owes)} (${s.pctUsed.toFixed(0)}% of ${fmtMoney(s.budget)})`; valCls = 'text-error'; barCol = 'var(--error)';
+          } else if (s.left === 0) {
+            pillCls = 'tint-warning'; pillTxt = 'Limit reached'; headline = `Budget fully used (${fmtMoney(0)} left)`;
+            sub = `Exact budget of ${fmtMoney(s.budget)} reached`; barCol = 'var(--warning)';
+          } else if (s.pctUsed >= 80) {
+            pillCls = 'tint-warning'; pillTxt = 'On budget'; headline = `${fmtMoney(s.left)} left in budget`;
+            sub = `${s.pctUsed.toFixed(0)}% used — approaching ${fmtMoney(s.budget)} limit`; barCol = 'var(--warning)';
+          } else {
+            pillCls = 'tint-success'; pillTxt = 'On budget'; headline = `${fmtMoney(s.left)} left in budget`;
+            sub = `${s.pctUsed.toFixed(0)}% of ${fmtMoney(s.budget)} budget used`; valCls = 'text-success'; barCol = 'var(--success)';
+          }
+        }
+        const showRepay = s.owes > 0 || s.repaid > 0;
+        return `
+          <section class="card summary-card">
+            <div class="summary-top">
+              <div class="summary-info">
+                <span class="pill ${pillCls}">${pillTxt}</span>
+                <div class="hero-value tabular ${valCls}" style="margin-top:8px;">${headline}</div>
+                <div class="hero-sub tabular">${sub}</div>
+              </div>
+              <div class="action-stack">
+                <button type="button" data-open-entry="expense" class="btn btn-primary">${icPlus()} Add Expense</button>
+                <div class="action-row">
+                  <button type="button" id="btn-edit-budget" class="btn btn-outline btn-sm">${icEdit(13)} ${s.budget > 0 ? 'Edit Budget' : 'Set Budget'}</button>
+                  ${showRepay ? `<button type="button" data-open-entry="repayment" class="btn btn-sm tint-success">${icDown(13)} Repaid</button>` : ''}
+                </div>
+              </div>
+            </div>
+            ${s.budget > 0 ? `
+              <div class="progress-wrap">
+                <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, s.pctUsed).toFixed(2)}%;background:${barCol};"></div></div>
+                <div class="progress-meta tabular"><span>0</span><span>${s.pctUsed.toFixed(0)}% used</span><span>Budget: ${fmtMoney(s.budget)}</span></div>
+              </div>` : ''}
+            <div class="stat-grid">
+              <div><div class="stat-label">Budget</div><div class="stat-value tabular">${s.budget > 0 ? fmtMoney(s.budget) : '—'}</div></div>
+              <div><div class="stat-label">Spent</div><div class="stat-value tabular">${fmtMoney(s.spent)}</div>${s.repaid > 0 ? `<div class="stat-note tabular">−${fmtMoney(s.repaid)} repaid</div>` : ''}</div>
+              <div><div class="stat-label">${s.owes > 0 ? 'Mama owes' : 'Left'}</div><div class="stat-value tabular ${s.owes > 0 ? 'text-error' : s.budget > 0 ? 'text-success' : ''}">${s.budget > 0 ? fmtMoney(s.owes > 0 ? s.owes : s.left) : '—'}</div></div>
+            </div>
+            ${renderCategoryBar(s.categories)}
+          </section>
+          ${renderLedger(s.entries, 'mama', CATEGORIES.mama.expense)}`;
+      }
+
+      function renderShanzaTab() {
+        const s = calcShanza(currentMonth);
+        let pillCls = 'tint-success', pillTxt = 'Settled', headline = 'All settled with Shanza', valCls = 'text-success';
+        let sub = `Through ${formatMonthLabel(currentMonth)}, Shanza owes you ${fmtMoney(0)}.`;
+        if (s.totalBalance > 0) {
+          pillCls = 'tint-warning'; pillTxt = 'Balance owed'; headline = `Shanza owes you ${fmtMoney(s.totalBalance)}`; valCls = 'text-warning';
+          sub = s.priorBalance !== 0
+            ? `${s.priorBalance > 0 ? fmtMoney(s.priorBalance) + ' carried from earlier months' : fmtMoney(Math.abs(s.priorBalance)) + ' prior credit'} + ${fmtMoney(s.monthNet, { showSign: true })} net in ${formatShortMonth(currentMonth)}`
+            : 'No budget set — every expense adds to what she owes.';
+        } else if (s.totalBalance < 0) {
+          pillCls = 'tint-success'; pillTxt = 'Overpaid'; headline = `Advance credit of ${fmtMoney(Math.abs(s.totalBalance))}`; valCls = 'text-success';
+          sub = `Shanza paid ${fmtMoney(Math.abs(s.totalBalance))} more than total expenses.`;
+        }
+        return `
+          <section class="card summary-card">
+            <div class="summary-top">
+              <div class="summary-info">
+                <span class="pill ${pillCls}">${pillTxt}</span>
+                <div class="hero-value tabular ${valCls}" style="margin-top:8px;">${headline}</div>
+                <div class="hero-sub tabular">${sub}</div>
+              </div>
+              <div class="action-stack">
+                <button type="button" data-open-entry="expense" class="btn btn-primary">${icPlus()} Add Expense</button>
+                <button type="button" data-open-entry="repayment" class="btn btn-sm tint-success" style="padding:9px 14px;font-size:13.5px;">${icDown(14)} Record Repayment</button>
+              </div>
+            </div>
+            ${s.allSpent > 0 ? `
+              <div class="progress-wrap">
+                <div class="progress-track slim"><div class="progress-fill" style="width:${s.repaidPct.toFixed(2)}%;background:var(--success);"></div></div>
+                <div class="progress-meta tabular"><span>Paid back: ${fmtMoney(s.allRepaid)} (${s.repaidPct.toFixed(0)}%)</span><span>Total spent: ${fmtMoney(s.allSpent)}</span></div>
+              </div>` : ''}
+            <div class="stat-grid">
+              <div><div class="stat-label">${formatShortMonth(currentMonth)} Spent</div><div class="stat-value tabular">${fmtMoney(s.monthSpent)}</div></div>
+              <div><div class="stat-label">${formatShortMonth(currentMonth)} Repaid</div><div class="stat-value tabular text-success">${fmtMoney(s.monthRepaid)}</div></div>
+              <div><div class="stat-label">${formatShortMonth(currentMonth)} Net</div><div class="stat-value tabular ${s.monthNet > 0 ? 'text-warning' : s.monthNet < 0 ? 'text-success' : ''}">${fmtMoney(s.monthNet, { showSign: s.monthNet !== 0 })}</div></div>
+            </div>
+            ${renderCategoryBar(s.categories)}
+          </section>
+          ${renderLedger(s.entries, 'shanza', CATEGORIES.shanza.expense)}`;
+      }
+
+      function render() {
+        renderHeaderAndTabs();
+        const container = document.getElementById('tab-content');
+        const active = document.activeElement;
+        const wasSearch = active && active.id === 'ledger-search';
+        const pos = wasSearch ? active.selectionStart : null;
+        container.innerHTML = activeTab === 'personal' ? renderPersonalTab() : activeTab === 'mama' ? renderMamaTab() : renderShanzaTab();
+        bindDynamicEvents();
+        if (wasSearch) {
+          const inp = document.getElementById('ledger-search');
+          if (inp) { inp.focus(); if (pos !== null) inp.setSelectionRange(pos, pos); }
+        }
+      }
+
+      function bindDynamicEvents() {
+        document.querySelectorAll('[data-open-entry]').forEach(b => b.addEventListener('click', () => openEntryModal(b.dataset.openEntry, null)));
+        const eb = document.getElementById('btn-edit-budget');
+        if (eb) eb.addEventListener('click', openBudgetModal);
+        document.querySelectorAll('[data-edit-id]').forEach(b => b.addEventListener('click', () => {
+          const e = state.entries.find(x => x.id === b.dataset.editId);
+          if (e) openEntryModal(e.type || 'expense', e);
+        }));
+        document.querySelectorAll('[data-delete-id]').forEach(b => b.addEventListener('click', () => deleteEntry(b.dataset.deleteId)));
+        document.querySelectorAll('[data-filter-cat]').forEach(b => b.addEventListener('click', () => {
+          categoryFilter = categoryFilter === b.dataset.filterCat ? 'all' : b.dataset.filterCat; render();
+        }));
+        document.querySelectorAll('[data-shanza-filter]').forEach(b => b.addEventListener('click', () => {
+          shanzaTypeFilter = b.dataset.shanzaFilter; render();
+        }));
+        const tf = document.getElementById('btn-toggle-filters');
+        if (tf) tf.addEventListener('click', () => { mobileFiltersOpen = !mobileFiltersOpen; render(); });
+        const se = document.getElementById('ledger-search');
+        if (se) se.addEventListener('input', (e) => { searchQuery = e.target.value; render(); });
+        const cf = document.getElementById('ledger-category-filter');
+        if (cf) cf.addEventListener('change', (e) => { categoryFilter = e.target.value; render(); });
+        const clr = document.getElementById('btn-clear-filters');
+        if (clr) clr.addEventListener('click', () => { searchQuery = ''; categoryFilter = 'all'; shanzaTypeFilter = 'all'; render(); });
+      }
+
+      // --- Modals ---
+      function populateCategories(sel) {
+        const list = (CATEGORIES[activeTab] && CATEGORIES[activeTab][modalEntryType]) || CATEGORIES.personal.expense;
+        const cats = sel && !list.includes(sel) ? [sel, ...list] : list;
+        document.getElementById('entry-category').innerHTML = cats.map(c => `<option value="${esc(c)}" ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
+        document.getElementById('entry-category-label').textContent = modalEntryType === 'repayment' ? 'Method' : 'Category';
+      }
+
+      function updateEntryTypeUI() {
+        const isRepay = modalEntryType === 'repayment';
+        const name = activeTab === 'mama' ? 'Mama' : activeTab === 'shanza' ? 'Shanza' : 'Personal';
+        document.getElementById('entry-modal-title').textContent = editingEntryId
+          ? (isRepay ? `Edit Repayment (${name})` : `Edit Expense (${name})`)
+          : (isRepay ? `Record Repayment — ${name}` : `Add Expense — ${name}`);
+        document.getElementById('entry-modal-subtitle').textContent = isRepay
+          ? `Reduces what ${name} owes you`
+          : activeTab === 'mama' ? "Deducted from Mama's monthly budget"
+          : activeTab === 'shanza' ? "Added to Shanza's running balance"
+          : `Logged under ${formatMonthLabel(currentMonth)}`;
+        document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('active', b.dataset.entryType === modalEntryType));
+        document.getElementById('entry-title').placeholder = isRepay ? 'e.g. Bank transfer, Cash payback' : 'e.g. Groceries, Medicine, Fuel';
+        document.getElementById('entry-submit-btn').textContent = editingEntryId ? 'Update Entry' : (isRepay ? 'Save Repayment' : 'Save Expense');
+
+        const fillBtn = document.getElementById('btn-fill-owed');
+        const ex = editingEntryId ? state.entries.find(e => e.id === editingEntryId) : null;
+        let owed = 0;
+        if (isRepay && activeTab === 'shanza') {
+          let c = toCents(calcShanza(currentMonth).totalBalance);
+          if (ex && ex.date.slice(0, 7) <= currentMonth) c += ex.type === 'repayment' ? toCents(ex.amount) : -toCents(ex.amount);
+          owed = c > 0 ? fromCents(c) : 0;
+        } else if (isRepay && activeTab === 'mama') {
+          let c = toCents(calcMama(currentMonth).netLeft);
+          if (ex && ex.date.slice(0, 7) === currentMonth) c += ex.type === 'repayment' ? -toCents(ex.amount) : toCents(ex.amount);
+          owed = c < 0 ? fromCents(Math.abs(c)) : 0;
+        }
+        if (isRepay && owed > 0) { fillBtn.textContent = `Pay full (${fmtMoney(owed)})`; fillBtn.dataset.amount = String(owed); fillBtn.classList.remove('hidden'); }
+        else fillBtn.classList.add('hidden');
+        updateLivePreview();
+      }
+
+      function updateLivePreview() {
+        const box = document.getElementById('entry-live-preview');
+        const val = Number(document.getElementById('entry-amount').value);
+        if (!val || val <= 0 || activeTab === 'personal') { box.classList.add('hidden'); return; }
+        const mk = (document.getElementById('entry-date').value || defaultDateForMonth(currentMonth)).slice(0, 7);
+        const ex = editingEntryId ? state.entries.find(e => e.id === editingEntryId) : null;
+        if (activeTab === 'mama') {
+          const s = calcMama(mk);
+          if (s.budget <= 0) {
+            box.className = 'preview-box tint-muted tabular'; box.textContent = `No budget set for ${formatShortMonth(mk)} yet.`; box.classList.remove('hidden'); return;
+          }
+          let net = toCents(s.netLeft);
+          if (ex && ex.date.slice(0, 7) === mk) net += ex.type === 'repayment' ? -toCents(ex.amount) : toCents(ex.amount);
+          net += modalEntryType === 'repayment' ? toCents(val) : -toCents(val);
+          if (net < 0) { box.className = 'preview-box tint-error tabular'; box.textContent = `After this: Mama will owe you ${fmtMoney(fromCents(Math.abs(net)))}`; }
+          else { box.className = 'preview-box tint-success tabular'; box.textContent = `After this: ${fmtMoney(fromCents(net))} left in ${formatShortMonth(mk)} budget`; }
+          box.classList.remove('hidden');
+        } else {
+          let bal = toCents(calcShanza(mk).totalBalance);
+          if (ex && ex.date.slice(0, 7) <= mk) bal += ex.type === 'repayment' ? toCents(ex.amount) : -toCents(ex.amount);
+          bal += modalEntryType === 'repayment' ? -toCents(val) : toCents(val);
+          if (bal > 0) { box.className = 'preview-box tint-warning tabular'; box.textContent = `After this: Shanza will owe you ${fmtMoney(fromCents(bal))}`; }
+          else if (bal === 0) { box.className = 'preview-box tint-success tabular'; box.textContent = 'After this: Balance with Shanza is settled!'; }
+          else { box.className = 'preview-box tint-success tabular'; box.textContent = `After this: ${fmtMoney(fromCents(Math.abs(bal)))} advance credit`; }
+          box.classList.remove('hidden');
+        }
+      }
+
+      function openEntryModal(type = 'expense', entry = null) {
+        editingEntryId = entry ? entry.id : null;
+        modalEntryType = entry ? (entry.type || 'expense') : (activeTab === 'personal' ? 'expense' : type);
+        document.getElementById('entry-currency-prefix').textContent = state.currency;
+        document.getElementById('entry-type-wrap').classList.toggle('hidden', activeTab === 'personal');
+        document.getElementById('entry-amount').value = entry ? entry.amount : '';
+        document.getElementById('entry-title').value = entry ? entry.title : '';
+        document.getElementById('entry-date').value = entry ? entry.date : defaultDateForMonth(currentMonth);
+        document.getElementById('entry-note').value = entry ? (entry.note || '') : '';
+        populateCategories(entry ? entry.category : undefined);
+        updateEntryTypeUI();
+        document.getElementById('entry-modal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('entry-amount').focus(), 60);
+      }
+
+      function openBudgetModal() {
+        const cur = getMamaBudget(currentMonth);
+        document.getElementById('budget-modal-subtitle').textContent = `For ${formatMonthLabel(currentMonth)}`;
+        document.getElementById('budget-currency-prefix').textContent = state.currency;
+        document.getElementById('budget-amount').value = cur > 0 ? cur : '';
+        document.getElementById('budget-set-default').checked = !Object.prototype.hasOwnProperty.call(state.mamaBudgets, currentMonth);
+        document.getElementById('budget-modal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('budget-amount').focus(), 60);
+      }
+
+      function openSyncModal() {
+        document.getElementById('sync-url').value = syncCfg.url;
+        document.getElementById('sync-token').value = syncCfg.token;
+        document.getElementById('sync-auto').checked = syncCfg.autoSync;
+        document.getElementById('script-fallback').classList.add('hidden');
+        document.getElementById('sync-pull-confirm').classList.add('hidden');
+        updateSyncUI();
+        document.getElementById('sync-modal').classList.remove('hidden');
+      }
+
+      function openSettingsModal() {
+        document.getElementById('setting-currency').value = state.currency;
+        document.getElementById('setting-default-budget').value = state.defaultMamaBudget || '';
+        document.getElementById('reset-confirm-box').classList.add('hidden');
+        updateSyncUI();
+        document.getElementById('settings-modal').classList.remove('hidden');
+      }
+
+      const closeModal = (id) => document.getElementById(id).classList.add('hidden');
+
+      function deleteEntry(id) {
+        const idx = state.entries.findIndex(e => e.id === id);
+        if (idx === -1) return;
+        const removed = state.entries.splice(idx, 1)[0];
+        saveState(true); render();
+        showToast(`Deleted "${removed.title}"`, 'Undo', () => {
+          state.entries.splice(Math.min(idx, state.entries.length), 0, removed);
+          saveState(true); render();
+        });
+      }
+
+      function showToast(msg, actionLabel, actionFn) {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        const btn = document.getElementById('toast-action');
+        lastUndoFn = actionFn || null;
+        if (actionLabel && actionFn) { btn.textContent = actionLabel; btn.classList.remove('hidden'); }
+        else btn.classList.add('hidden');
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.classList.add('hidden'); lastUndoFn = null; }, 4200);
+      }
+
+      function downloadFile(name, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+      }
+
+      // --- Static Listeners ---
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+        if (btn.dataset.tab === activeTab) return;
+        activeTab = btn.dataset.tab; searchQuery = ''; categoryFilter = 'all'; shanzaTypeFilter = 'all'; render();
+      }));
+      document.getElementById('btn-prev-month').addEventListener('click', () => { currentMonth = shiftMonth(currentMonth, -1); render(); });
+      document.getElementById('btn-next-month').addEventListener('click', () => { currentMonth = shiftMonth(currentMonth, 1); render(); });
+      document.getElementById('btn-jump-today').addEventListener('click', () => { currentMonth = getCurrentMonthKey(); render(); });
+      document.getElementById('btn-sync').addEventListener('click', openSyncModal);
+      document.getElementById('btn-sync-mobile').addEventListener('click', openSyncModal);
+      document.getElementById('btn-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('btn-settings-mobile').addEventListener('click', openSettingsModal);
+      document.getElementById('btn-open-sync-from-settings').addEventListener('click', () => { closeModal('settings-modal'); openSyncModal(); });
+      document.getElementById('btn-dismiss-banner').addEventListener('click', () => { state.sampleBannerVisible = false; saveState(false); renderHeaderAndTabs(); });
+      document.getElementById('btn-clear-sample').addEventListener('click', () => { state = createEmptyState(); saveState(true); render(); showToast('Ready to record your real expenses'); });
+
+      document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.closeModal)));
+      ['entry-modal', 'budget-modal', 'sync-modal', 'settings-modal'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('click', (e) => { if (e.target === el) closeModal(id); });
+      });
+
+      document.querySelectorAll('.type-btn').forEach(b => b.addEventListener('click', () => {
+        modalEntryType = b.dataset.entryType; populateCategories(); updateEntryTypeUI();
+      }));
+      document.getElementById('entry-amount').addEventListener('input', updateLivePreview);
+      document.getElementById('entry-date').addEventListener('change', updateLivePreview);
+      document.getElementById('btn-fill-owed').addEventListener('click', (e) => {
+        const amt = e.currentTarget.dataset.amount;
+        if (!amt) return;
+        document.getElementById('entry-amount').value = amt;
+        if (!document.getElementById('entry-title').value.trim()) document.getElementById('entry-title').value = 'Full payback';
+        updateLivePreview();
+      });
+
+      document.getElementById('entry-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amount = Number(document.getElementById('entry-amount').value);
+        const title = document.getElementById('entry-title').value.trim();
+        const date = document.getElementById('entry-date').value;
+        const category = document.getElementById('entry-category').value;
+        const note = document.getElementById('entry-note').value.trim();
+        if (!Number.isFinite(amount) || amount <= 0 || !title || !date) return;
+        const clean = fromCents(toCents(amount));
+        if (editingEntryId) {
+          const i = state.entries.findIndex(x => x.id === editingEntryId);
+          if (i !== -1) state.entries[i] = { ...state.entries[i], type: activeTab === 'personal' ? 'expense' : modalEntryType, amount: clean, title, date, category, note };
+          showToast('Entry updated');
+        } else {
+          state.entries.push({ id: makeId(), tab: activeTab, type: activeTab === 'personal' ? 'expense' : modalEntryType, amount: clean, title, date, category, note });
+          showToast(modalEntryType === 'repayment' ? 'Repayment recorded' : 'Expense added');
+        }
+        if (date.slice(0, 7) !== currentMonth) currentMonth = date.slice(0, 7);
+        saveState(true); closeModal('entry-modal'); render();
+      });
+
+      document.getElementById('budget-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const v = Number(document.getElementById('budget-amount').value);
+        if (!Number.isFinite(v) || v < 0) return;
+        const clean = fromCents(toCents(v));
+        state.mamaBudgets[currentMonth] = clean;
+        if (document.getElementById('budget-set-default').checked) state.defaultMamaBudget = clean;
+        saveState(true); closeModal('budget-modal'); render();
+        showToast(`Mama's budget set to ${fmtMoney(clean)}`);
+      });
+
+      // Sync modal controls
+      document.getElementById('sync-auto').addEventListener('change', (e) => { syncCfg.autoSync = e.target.checked; saveSyncConfig(); });
+      document.getElementById('btn-sync-save-test').addEventListener('click', testSheetsConnection);
+      document.getElementById('btn-sync-push').addEventListener('click', () => {
+        syncCfg.url = document.getElementById('sync-url').value.trim();
+        syncCfg.token = document.getElementById('sync-token').value;
+        syncCfg.autoSync = document.getElementById('sync-auto').checked;
+        saveSyncConfig();
+        pushToSheets({ silent: false });
+      });
+      document.getElementById('btn-sync-merge').addEventListener('click', () => {
+        syncCfg.url = document.getElementById('sync-url').value.trim();
+        syncCfg.token = document.getElementById('sync-token').value;
+        saveSyncConfig();
+        pullFromSheets('merge');
+      });
+      document.getElementById('btn-sync-pull').addEventListener('click', () => {
+        syncCfg.url = document.getElementById('sync-url').value.trim();
+        syncCfg.token = document.getElementById('sync-token').value;
+        saveSyncConfig();
+        if (!syncCfg.url) { showToast('Enter your Apps Script Web App URL first'); return; }
+        document.getElementById('sync-pull-confirm').classList.remove('hidden');
+      });
+      document.getElementById('btn-sync-pull-cancel').addEventListener('click', () => {
+        document.getElementById('sync-pull-confirm').classList.add('hidden');
+      });
+      document.getElementById('btn-sync-pull-ok').addEventListener('click', () => {
+        document.getElementById('sync-pull-confirm').classList.add('hidden');
+        pullFromSheets('overwrite');
+      });
+      document.getElementById('btn-copy-script').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(APPS_SCRIPT_CODE);
+          showToast('Apps Script copied — paste into Code.gs');
+        } catch {
+          const ta = document.getElementById('script-fallback');
+          ta.value = APPS_SCRIPT_CODE;
+          ta.classList.remove('hidden');
+          ta.select();
+          showToast('Tap Select All → Copy from the box below');
+        }
+      });
+
+      // Settings controls
+      document.getElementById('setting-currency').addEventListener('change', (e) => { state.currency = e.target.value; saveState(true); render(); });
+      document.getElementById('setting-default-budget').addEventListener('change', (e) => {
+        const v = Number(e.target.value);
+        state.defaultMamaBudget = Number.isFinite(v) && v >= 0 ? fromCents(toCents(v)) : 0;
+        saveState(true); render();
+      });
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        const entries = state.entries.filter(e => e.date.startsWith(currentMonth)).sort((a, b) => a.date.localeCompare(b.date));
+        const headers = ['Date', 'Tab', 'Type', 'Title', 'Category', 'Amount', 'Currency', 'Note'];
+        const ce = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const rows = entries.map(e => [e.date, e.tab === 'mama' ? 'Mama' : e.tab === 'shanza' ? 'Shanza' : 'Personal', e.type === 'repayment' ? 'Paid Back' : 'Expense', e.title, e.category, e.type === 'repayment' ? -Math.abs(e.amount) : e.amount, state.currency, e.note || ''].map(ce).join(','));
+        downloadFile(`expenses-${currentMonth}.csv`, [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8');
+        showToast(`Exported ${entries.length} entries`);
+      });
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        downloadFile(`expense-tracker-backup-${getTodayStr()}.json`, JSON.stringify(state, null, 2), 'application/json');
+        showToast('JSON backup saved');
+      });
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const p = JSON.parse(String(r.result));
+            if (!p || !Array.isArray(p.entries)) throw new Error();
+            state = { currency: p.currency || 'Rs.', defaultMamaBudget: Number(p.defaultMamaBudget) || 0, mamaBudgets: p.mamaBudgets || {}, sampleBannerVisible: false, entries: p.entries };
+            saveState(true); closeModal('settings-modal'); render(); showToast(`Restored ${state.entries.length} entries`);
+          } catch { showToast('Invalid backup file'); }
+          e.target.value = '';
+        };
+        r.readAsText(file);
+      });
+      document.getElementById('btn-load-sample').addEventListener('click', () => { state = createSampleState(); saveState(false); closeModal('settings-modal'); render(); showToast('Sample data loaded'); });
+      document.getElementById('btn-reset-all').addEventListener('click', () => document.getElementById('reset-confirm-box').classList.remove('hidden'));
+      document.getElementById('btn-reset-cancel').addEventListener('click', () => document.getElementById('reset-confirm-box').classList.add('hidden'));
+      document.getElementById('btn-reset-confirm').addEventListener('click', () => { state = createEmptyState(); saveState(true); closeModal('settings-modal'); render(); showToast('All local data cleared'); });
+      document.getElementById('toast-action').addEventListener('click', () => { if (lastUndoFn) lastUndoFn(); document.getElementById('toast').classList.add('hidden'); lastUndoFn = null; });
+
+      // Retry pending Google Sheets sync automatically when back online
+      window.addEventListener('online', () => {
+        if (syncCfg.url && syncCfg.pending && syncCfg.autoSync) pushToSheets({ silent: true });
+      });
+
+      // Keyboard shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { ['entry-modal', 'budget-modal', 'sync-modal', 'settings-modal'].forEach(closeModal); return; }
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (['input', 'textarea', 'select'].includes(tag)) return;
+        const anyOpen = ['entry-modal', 'budget-modal', 'sync-modal', 'settings-modal'].some(id => !document.getElementById(id).classList.contains('hidden'));
+        if (!anyOpen && e.key.toLowerCase() === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); openEntryModal('expense', null); }
+      });
+
+      // Register offline service worker (works on HTTPS / localhost)
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
