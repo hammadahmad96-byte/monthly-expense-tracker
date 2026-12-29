@@ -278,15 +278,15 @@
     .banner strong { color: var(--fg); }
     .banner-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
-    /* Navigation Tabs: bottom dock on iPhone, top segmented bar on desktop */
+    /* Navigation Tabs: scrollable bottom dock on iPhone, top bar on desktop */
     .tab-nav {
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
       z-index: 30;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      display: flex;
+      align-items: stretch;
       gap: 4px;
       padding: 6px calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
       background: var(--nav-bg);
@@ -294,23 +294,57 @@
       -webkit-backdrop-filter: saturate(180%) blur(18px);
       border-top: 1px solid var(--border);
     }
+    .tab-scroll {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tab-scroll::-webkit-scrollbar { display: none; }
     .tab-btn {
+      flex: 1 0 82px;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 2px;
-      padding: 7px 6px;
+      padding: 7px 8px;
       border-radius: 10px;
       color: var(--muted);
       transition: background 150ms ease, color 150ms ease;
     }
-    .tab-btn .tab-name { font-size: 12px; font-weight: 600; }
+    .tab-btn .tab-name { font-size: 12px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tab-btn .tab-sub { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tab-btn.active {
       background: var(--primary-tint);
       color: var(--primary);
     }
+    .tab-add-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      min-width: 44px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .tab-add-btn:hover, .tab-add-btn:active {
+      background: var(--primary-tint);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+    .tab-add-label { display: none; }
 
     @media (min-width: 640px) {
       .tab-nav {
@@ -325,9 +359,12 @@
         margin-bottom: 14px;
         box-shadow: var(--shadow-sm);
       }
+      .tab-scroll { gap: 6px; }
       .tab-btn {
+        flex: 1 0 130px;
         flex-direction: row;
         justify-content: space-between;
+        gap: 8px;
         padding: 10px 14px;
         border-radius: 9px;
       }
@@ -343,7 +380,35 @@
         background: var(--card-2);
         color: var(--fg);
       }
+      .tab-add-btn {
+        flex-direction: row;
+        gap: 5px;
+        padding: 0 13px;
+        border-radius: 9px;
+        font-size: 12.5px;
+      }
+      .tab-add-label { display: inline; }
     }
+
+    .mode-list { display: flex; flex-direction: column; gap: 8px; }
+    .mode-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .mode-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-tint);
+    }
+    .mode-card input { margin-top: 2px; accent-color: var(--primary); }
+    .mode-title { font-size: 13.5px; font-weight: 600; color: var(--fg); }
+    .mode-desc { font-size: 12px; color: var(--muted); margin-top: 1px; }
 
     /* Cards & Typography */
     .card {
@@ -617,11 +682,27 @@
     .entry-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .entry-title { font-size: 14px; font-weight: 600; }
     .entry-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       font-size: 11.5px;
-      padding: 1px 7px;
+      padding: 2px 7px;
       border-radius: 6px;
       background: var(--card-2);
       color: var(--muted);
+      border: 1px solid transparent;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .entry-tag:hover, .entry-tag:active {
+      background: var(--primary-tint);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+    .entry-tag svg { opacity: 0.72; }
+    .entry-tag.manual {
+      background: var(--primary-tint);
+      color: var(--primary);
+      border-color: var(--primary-border);
     }
     .entry-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .entry-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -953,17 +1034,10 @@
 
     <!-- Tabs (Bottom Dock on iPhone, Top Segmented Bar on Desktop) -->
     <nav class="tab-nav" aria-label="Expense tabs">
-      <button type="button" data-tab="personal" class="tab-btn active">
-        <span class="tab-name">Personal</span>
-        <span id="tab-sub-personal" class="tab-sub tabular"></span>
-      </button>
-      <button type="button" data-tab="mama" class="tab-btn">
-        <span class="tab-name">Mama</span>
-        <span id="tab-sub-mama" class="tab-sub tabular"></span>
-      </button>
-      <button type="button" data-tab="shanza" class="tab-btn">
-        <span class="tab-name">Shanza</span>
-        <span id="tab-sub-shanza" class="tab-sub tabular"></span>
+      <div id="tab-scroll" class="tab-scroll"></div>
+      <button id="btn-new-tab" type="button" class="tab-add-btn" aria-label="New tab" title="Open a new tab">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <span class="tab-add-label">New</span>
       </button>
     </nav>
 
@@ -1060,6 +1134,119 @@
     </div>
   </div>
 
+  <!-- New / Edit Tab Sheet -->
+  <div id="tab-modal" class="modal-overlay hidden">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="tab-modal-title">
+      <div class="modal-handle"></div>
+      <div class="modal-head">
+        <div>
+          <h2 id="tab-modal-title">Open New Tab</h2>
+          <p id="tab-modal-subtitle">Automatically gets its own tab in Google Sheets too</p>
+        </div>
+        <button type="button" data-close-modal="tab-modal" class="icon-btn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="tab-form" class="modal-body">
+        <div class="field">
+          <label for="tab-name-input">Tab name</label>
+          <input id="tab-name-input" type="text" maxlength="28" required placeholder="e.g. Baba, Car, Home, Office" class="input" />
+        </div>
+
+        <div class="field">
+          <label>Tracking type</label>
+          <div id="tab-mode-list" class="mode-list">
+            <label class="mode-card selected" data-mode="personal">
+              <input type="radio" name="tab-mode" value="personal" checked />
+              <div>
+                <div class="mode-title">Track spending</div>
+                <div class="mode-desc">No budget — monthly total, daily avg &amp; categories (like Personal)</div>
+              </div>
+            </label>
+            <label class="mode-card" data-mode="budget">
+              <input type="radio" name="tab-mode" value="budget" />
+              <div>
+                <div class="mode-title">Monthly budget</div>
+                <div class="mode-desc">Shows how much is left or owed if over budget (like Mama)</div>
+              </div>
+            </label>
+            <label class="mode-card" data-mode="owed">
+              <input type="radio" name="tab-mode" value="owed" />
+              <div>
+                <div class="mode-title">Always owed</div>
+                <div class="mode-desc">Every expense adds to running balance with repayments (like Shanza)</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div id="tab-budget-wrap" class="field hidden">
+          <label for="tab-default-budget">Starting monthly budget (optional)</label>
+          <div class="currency-field">
+            <span id="tab-currency-prefix" class="currency-prefix"></span>
+            <input id="tab-default-budget" type="number" step="1" min="0" inputmode="decimal" placeholder="0" class="input tabular" />
+          </div>
+        </div>
+
+        <div id="tab-delete-wrap" class="divider hidden">
+          <button id="btn-tab-delete" type="button" class="btn btn-sm tint-error" style="width:100%;">Delete this tab</button>
+          <div id="tab-delete-confirm" class="confirm-box hidden" style="margin-top:8px;">
+            <div id="tab-delete-msg"></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button id="btn-tab-delete-cancel" type="button" class="btn btn-outline btn-sm" style="flex:0;">Cancel</button>
+              <button id="btn-tab-delete-ok" type="button" class="btn btn-danger-solid btn-sm" style="flex:0;">Yes, delete</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" data-close-modal="tab-modal" class="btn btn-outline">Cancel</button>
+          <button id="tab-submit-btn" type="submit" class="btn btn-primary">Create Tab</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Category Sheet (triggered by tapping category pill in expense list) -->
+  <div id="cat-modal" class="modal-overlay hidden">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title">
+      <div class="modal-handle"></div>
+      <div class="modal-head">
+        <div>
+          <h2 id="cat-modal-title">Edit Category</h2>
+          <p id="cat-modal-subtitle"></p>
+        </div>
+        <button type="button" data-close-modal="cat-modal" class="icon-btn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="cat-form" class="modal-body">
+        <div class="field">
+          <div class="field-head">
+            <label for="cat-input">Category name</label>
+            <button id="btn-cat-reset-auto" type="button" class="link-btn">Reset to auto</button>
+          </div>
+          <input id="cat-input" type="text" maxlength="40" required placeholder="Type a custom category name" class="input" />
+        </div>
+
+        <div class="field">
+          <label>Quick pick</label>
+          <div id="cat-quick-chips" class="cat-chips"></div>
+        </div>
+
+        <label id="cat-bulk-wrap" class="check-row hidden">
+          <input id="cat-apply-all" type="checkbox" />
+          <span id="cat-bulk-label"></span>
+        </label>
+
+        <div class="modal-foot">
+          <button type="button" data-close-modal="cat-modal" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Google Sheets Sync & Backup Sheet -->
   <div id="sync-modal" class="modal-overlay hidden">
     <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
@@ -1067,7 +1254,7 @@
       <div class="modal-head">
         <div>
           <h2 id="sync-modal-title">Google Sheets Sync &amp; Backup</h2>
-          <p>Sync directly to your own Google Sheet — free &amp; private</p>
+          <p>Separate tabs: Personal, Mama, Shanza &amp; Monthly Summary</p>
         </div>
         <button type="button" data-close-modal="sync-modal" class="icon-btn" aria-label="Close">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -1080,7 +1267,7 @@
             <span id="modal-sync-status">Not connected yet</span>
           </div>
           <div id="modal-sync-detail" style="font-size:12px;color:var(--muted);">
-            Connect a Google Sheet via Apps Script to back up <strong>Expenses</strong>, <strong>Monthly Summary</strong>, and restore across devices.
+            Connect a Google Sheet via Apps Script to back up separate <strong>Personal</strong>, <strong>Mama</strong>, and <strong>Shanza</strong> tabs plus <strong>Monthly Summary</strong>.
           </div>
         </div>
 
@@ -1123,7 +1310,7 @@
             <li>Go to <strong>Extensions → Apps Script</strong> (on desktop/iPad browser is easiest).</li>
             <li>Replace the code in <code>Code.gs</code> with the copied script.</li>
             <li>Optional: set a secret <code>SYNC_TOKEN</code> at the top of the script.</li>
-            <li>Click <strong>Deploy → New deployment → Web app</strong> (Execute as: <strong>Me</strong>, Access: <strong>Anyone</strong>).</li>
+            <li>Click <strong>Deploy → New deployment → Web app</strong> (Execute as: <strong>Me</strong>, Access: <strong>Anyone</strong>). <em>Already deployed earlier?</em> Use <strong>Manage deployments → Edit → New version → Deploy</strong>.</li>
             <li>Copy the Web app URL, paste it above, and tap <strong>Save &amp; Test</strong>.</li>
           </ol>
           <textarea id="script-fallback" class="textarea hidden" rows="5" readonly style="margin-top:8px;font-size:12px;font-family:monospace;"></textarea>
@@ -1231,7 +1418,6 @@
       // Exact Google Apps Script code copied via "Copy Script" button
       const APPS_SCRIPT_CODE = `const SYNC_TOKEN = ''; // Optional: e.g. 'my-secret-123' (must match app Settings)
 
-const SHEET_EXPENSES = 'Expenses';
 const SHEET_SUMMARY = 'Monthly Summary';
 const SHEET_META = '_AppBackup';
 
@@ -1252,77 +1438,170 @@ function ensureSheet(ss, name) {
   return sh;
 }
 
+function sanitizeSheetName(name) {
+  const cleaned = String(name || 'Tab')
+    .replace(/[:\\\\/?*\\[\\]]/g, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+  if (!cleaned) return 'Tab';
+  if (cleaned === SHEET_SUMMARY || cleaned === SHEET_META) return cleaned + ' Tab';
+  return cleaned.slice(0, 95);
+}
+
+function writeTable(ss, sheetName, headers, rows) {
+  const sh = ensureSheet(ss, sheetName);
+  sh.clearContents();
+  const data = [headers].concat(rows);
+  sh.getRange(1, 1, data.length, headers.length).setValues(data);
+  sh.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+  sh.setFrozenRows(1);
+}
+
+function sortEntries(list) {
+  return list.slice().sort(function (a, b) {
+    if (a.date !== b.date) return String(b.date).localeCompare(String(a.date));
+    return String(b.id).localeCompare(String(a.id));
+  });
+}
+
+function round2(n) {
+  return Math.round((Number(n) || 0) * 100) / 100;
+}
+
+function normalizeTabs(payload) {
+  const defaults = [
+    { id: 'personal', name: 'Personal', mode: 'personal', locked: true },
+    { id: 'mama', name: 'Mama', mode: 'budget', locked: true },
+    { id: 'shanza', name: 'Shanza', mode: 'owed', locked: true }
+  ];
+  const rawTabs = Array.isArray(payload.tabs) ? payload.tabs : defaults;
+  const out = [];
+  const seen = {};
+  rawTabs.forEach(function (t) {
+    if (!t || !t.id || seen[t.id]) return;
+    seen[t.id] = true;
+    out.push({
+      id: String(t.id),
+      name: String(t.name || t.id),
+      mode: t.mode === 'budget' || t.mode === 'owed' ? t.mode : 'personal',
+      locked: Boolean(t.locked)
+    });
+  });
+  defaults.forEach(function (d) {
+    if (!seen[d.id]) { seen[d.id] = true; out.push(d); }
+  });
+  const entries = Array.isArray(payload.entries) ? payload.entries : [];
+  entries.forEach(function (e) {
+    if (e && e.tab && !seen[e.tab]) {
+      seen[e.tab] = true;
+      out.push({ id: String(e.tab), name: String(e.tab), mode: 'personal', locked: false });
+    }
+  });
+  return out;
+}
+
 function writeFormattedBackup(payload) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const entries = Array.isArray(payload.entries) ? payload.entries : [];
   const currency = payload.currency || 'Rs.';
   const defaultMamaBudget = Number(payload.defaultMamaBudget) || 0;
   const mamaBudgets = (payload.mamaBudgets && typeof payload.mamaBudgets === 'object') ? payload.mamaBudgets : {};
+  const budgets = (payload.budgets && typeof payload.budgets === 'object') ? payload.budgets : {};
+  const defaultBudgets = (payload.defaultBudgets && typeof payload.defaultBudgets === 'object') ? payload.defaultBudgets : {};
+  const tabs = normalizeTabs(payload);
 
-  const expSheet = ensureSheet(ss, SHEET_EXPENSES);
-  expSheet.clearContents();
-  const expHeaders = ['Date', 'Tab', 'Type', 'Title', 'Category', 'Amount', 'Signed Amount', 'Currency', 'Note', 'ID'];
-  const sorted = entries.slice().sort(function (a, b) {
-    if (a.date !== b.date) return String(b.date).localeCompare(String(a.date));
-    return String(b.id).localeCompare(String(a.id));
-  });
-  const expRows = sorted.map(function (e) {
-    const isRepay = e.type === 'repayment';
-    const amt = Math.round((Number(e.amount) || 0) * 100) / 100;
-    return [
-      e.date || '',
-      e.tab === 'mama' ? 'Mama' : e.tab === 'shanza' ? 'Shanza' : 'Personal',
-      isRepay ? 'Paid Back' : 'Expense',
-      e.title || '',
-      e.category || '',
-      amt,
-      isRepay ? -amt : amt,
-      currency,
-      e.note || '',
-      e.id || ''
-    ];
-  });
-  const allExp = [expHeaders].concat(expRows);
-  expSheet.getRange(1, 1, allExp.length, expHeaders.length).setValues(allExp);
-  expSheet.getRange(1, 1, 1, expHeaders.length).setFontWeight('bold');
-  expSheet.setFrozenRows(1);
+  const usedSheetNames = {};
+  usedSheetNames[SHEET_SUMMARY] = true;
+  usedSheetNames[SHEET_META] = true;
 
-  const sumSheet = ensureSheet(ss, SHEET_SUMMARY);
-  sumSheet.clearContents();
+  function uniqueSheetName(rawName) {
+    let base = sanitizeSheetName(rawName);
+    let candidate = base;
+    let n = 2;
+    while (usedSheetNames[candidate]) {
+      candidate = base.slice(0, 88) + ' (' + n + ')';
+      n++;
+    }
+    usedSheetNames[candidate] = true;
+    return candidate;
+  }
+
+  function getTabBudget(tabId, mk) {
+    const tabMap = budgets[tabId] && typeof budgets[tabId] === 'object' ? budgets[tabId] : {};
+    if (Object.prototype.hasOwnProperty.call(tabMap, mk)) return Number(tabMap[mk]) || 0;
+    if (tabId === 'mama' && Object.prototype.hasOwnProperty.call(mamaBudgets, mk)) return Number(mamaBudgets[mk]) || 0;
+    if (Object.prototype.hasOwnProperty.call(defaultBudgets, tabId)) return Number(defaultBudgets[tabId]) || 0;
+    if (tabId === 'mama') return defaultMamaBudget;
+    return 0;
+  }
+
+  const writtenTabs = [];
+  tabs.forEach(function (tab) {
+    const sheetName = uniqueSheetName(tab.name);
+    writtenTabs.push(sheetName);
+    const list = sortEntries(entries.filter(function (e) {
+      return (e.tab || 'personal') === tab.id;
+    }));
+    if (tab.mode === 'personal') {
+      const rows = list.map(function (e) {
+        return [e.date || '', e.title || '', e.category || '', round2(e.amount), currency, e.note || '', e.id || ''];
+      });
+      writeTable(ss, sheetName, ['Date', 'Title', 'Category', 'Amount', 'Currency', 'Note', 'ID'], rows);
+    } else {
+      const rows = list.map(function (e) {
+        const isRepay = e.type === 'repayment';
+        const amt = round2(e.amount);
+        return [e.date || '', isRepay ? 'Paid Back' : 'Expense', e.title || '', e.category || '', amt, isRepay ? -amt : amt, currency, e.note || '', e.id || ''];
+      });
+      writeTable(ss, sheetName, ['Date', 'Type', 'Title', 'Category', 'Amount', 'Signed Amount', 'Currency', 'Note', 'ID'], rows);
+    }
+  });
+
   const monthSet = {};
   entries.forEach(function (e) {
     if (e.date && String(e.date).length >= 7) monthSet[String(e.date).slice(0, 7)] = true;
   });
   Object.keys(mamaBudgets).forEach(function (mk) { monthSet[mk] = true; });
+  Object.keys(budgets).forEach(function (tid) {
+    const m = budgets[tid];
+    if (m && typeof m === 'object') Object.keys(m).forEach(function (mk) { monthSet[mk] = true; });
+  });
   const months = Object.keys(monthSet).sort();
 
-  const sumHeaders = [
-    'Month', 'Personal Spent', 'Mama Budget', 'Mama Spent', 'Mama Repaid',
-    'Mama Left / (Owes)', 'Shanza Spent', 'Shanza Repaid', 'Shanza Net Month',
-    'Shanza Running Owed', 'Currency'
-  ];
-  let shanzaRunning = 0;
-  const sumRows = months.map(function (mk) {
-    let pSpent = 0, mSpent = 0, mRepaid = 0, sSpent = 0, sRepaid = 0;
-    entries.forEach(function (e) {
-      if (!e.date || String(e.date).slice(0, 7) !== mk) return;
-      const a = Number(e.amount) || 0;
-      if (e.tab === 'personal') pSpent += a;
-      else if (e.tab === 'mama') { if (e.type === 'repayment') mRepaid += a; else mSpent += a; }
-      else if (e.tab === 'shanza') { if (e.type === 'repayment') sRepaid += a; else sSpent += a; }
-    });
-    const mBudget = Object.prototype.hasOwnProperty.call(mamaBudgets, mk)
-      ? (Number(mamaBudgets[mk]) || 0) : defaultMamaBudget;
-    const mLeftOrOwes = mBudget - mSpent + mRepaid;
-    const sNet = sSpent - sRepaid;
-    shanzaRunning += sNet;
-    const r = function (n) { return Math.round(n * 100) / 100; };
-    return [mk, r(pSpent), r(mBudget), r(mSpent), r(mRepaid), r(mLeftOrOwes), r(sSpent), r(sRepaid), r(sNet), r(shanzaRunning), currency];
+  const sumHeaders = ['Month'];
+  tabs.forEach(function (t) {
+    if (t.mode === 'personal') sumHeaders.push(t.name + ' Spent');
+    else if (t.mode === 'budget') sumHeaders.push(t.name + ' Budget', t.name + ' Spent', t.name + ' Repaid', t.name + ' Left / (Owes)');
+    else sumHeaders.push(t.name + ' Spent', t.name + ' Repaid', t.name + ' Net Month', t.name + ' Running Owed');
   });
-  const allSum = [sumHeaders].concat(sumRows);
-  sumSheet.getRange(1, 1, allSum.length, sumHeaders.length).setValues(allSum);
-  sumSheet.getRange(1, 1, 1, sumHeaders.length).setFontWeight('bold');
-  sumSheet.setFrozenRows(1);
+  sumHeaders.push('Currency');
+
+  const runningOwed = {};
+  const sumRows = months.map(function (mk) {
+    const row = [mk];
+    tabs.forEach(function (t) {
+      let spent = 0, repaid = 0;
+      entries.forEach(function (e) {
+        if (!e.date || String(e.date).slice(0, 7) !== mk) return;
+        if ((e.tab || 'personal') !== t.id) return;
+        const a = Number(e.amount) || 0;
+        if (e.type === 'repayment') repaid += a;
+        else spent += a;
+      });
+      if (t.mode === 'personal') row.push(round2(spent));
+      else if (t.mode === 'budget') {
+        const b = getTabBudget(t.id, mk);
+        row.push(round2(b), round2(spent), round2(repaid), round2(b - spent + repaid));
+      } else {
+        const net = spent - repaid;
+        runningOwed[t.id] = (runningOwed[t.id] || 0) + net;
+        row.push(round2(spent), round2(repaid), round2(net), round2(runningOwed[t.id]));
+      }
+    });
+    row.push(currency);
+    return row;
+  });
+  writeTable(ss, SHEET_SUMMARY, sumHeaders, sumRows);
 
   const metaSheet = ensureSheet(ss, SHEET_META);
   metaSheet.clearContents();
@@ -1331,11 +1610,14 @@ function writeFormattedBackup(payload) {
     currency: currency,
     defaultMamaBudget: defaultMamaBudget,
     mamaBudgets: mamaBudgets,
+    tabs: tabs,
+    budgets: budgets,
+    defaultBudgets: defaultBudgets,
     entries: entries,
     updatedAt: syncedAt
   });
   const chunkSize = 45000;
-  const rows = [['Key', 'Value'], ['updatedAt', syncedAt], ['entryCount', entries.length]];
+  const rows = [['Key', 'Value'], ['updatedAt', syncedAt], ['entryCount', entries.length], ['tabCount', tabs.length]];
   let idx = 0;
   for (let i = 0; i < json.length; i += chunkSize) {
     rows.push(['chunk_' + idx, json.slice(i, i + chunkSize)]);
@@ -1345,7 +1627,7 @@ function writeFormattedBackup(payload) {
   metaSheet.getRange(1, 1, rows.length, 2).setValues(rows);
   metaSheet.getRange(1, 1, 1, 2).setFontWeight('bold');
 
-  return { ok: true, updatedAt: syncedAt, entryCount: entries.length };
+  return { ok: true, updatedAt: syncedAt, entryCount: entries.length, tabs: writtenTabs };
 }
 
 function readBackup() {
@@ -1496,22 +1778,69 @@ function doGet() {
         };
       }
 
-      const createEmptyState = () => ({ currency: 'Rs.', defaultMamaBudget: 0, mamaBudgets: {}, sampleBannerVisible: false, entries: [] });
+      const DEFAULT_TABS = [
+        { id: 'personal', name: 'Personal', mode: 'personal', locked: true },
+        { id: 'mama', name: 'Mama', mode: 'budget', locked: true },
+        { id: 'shanza', name: 'Shanza', mode: 'owed', locked: true }
+      ];
+
+      function normalizeState(raw) {
+        const p = raw && typeof raw === 'object' ? raw : {};
+        const entries = Array.isArray(p.entries) ? p.entries : [];
+        const rawTabs = Array.isArray(p.tabs) ? p.tabs : DEFAULT_TABS;
+        const tabs = [];
+        const seen = new Set();
+        rawTabs.forEach(t => {
+          if (!t || !t.id || seen.has(t.id)) return;
+          seen.add(t.id);
+          tabs.push({
+            id: String(t.id),
+            name: String(t.name || t.id).trim() || String(t.id),
+            mode: t.mode === 'budget' || t.mode === 'owed' ? t.mode : 'personal',
+            locked: Boolean(t.locked)
+          });
+        });
+        DEFAULT_TABS.forEach(d => {
+          if (!seen.has(d.id)) {
+            seen.add(d.id);
+            tabs.push({ ...d });
+          }
+        });
+        entries.forEach(e => {
+          if (e && e.tab && !seen.has(e.tab)) {
+            seen.add(e.tab);
+            tabs.push({ id: String(e.tab), name: String(e.tab), mode: 'personal', locked: false });
+          }
+        });
+        const defaultMamaBudget = Number(p.defaultMamaBudget) || 0;
+        const mamaBudgets = p.mamaBudgets && typeof p.mamaBudgets === 'object' ? { ...p.mamaBudgets } : {};
+        const budgets = p.budgets && typeof p.budgets === 'object' ? JSON.parse(JSON.stringify(p.budgets)) : {};
+        const defaultBudgets = p.defaultBudgets && typeof p.defaultBudgets === 'object' ? { ...p.defaultBudgets } : {};
+        // Keep Mama legacy fields & new budgets map synchronized
+        budgets.mama = { ...mamaBudgets, ...(budgets.mama || {}) };
+        if (defaultBudgets.mama === undefined) defaultBudgets.mama = defaultMamaBudget;
+        return {
+          currency: p.currency || 'Rs.',
+          defaultMamaBudget: Number(defaultBudgets.mama) || 0,
+          mamaBudgets: { ...budgets.mama },
+          tabs,
+          budgets,
+          defaultBudgets,
+          sampleBannerVisible: Boolean(p.sampleBannerVisible),
+          entries
+        };
+      }
+
+      const createEmptyState = () => normalizeState({ currency: 'Rs.', defaultMamaBudget: 0, mamaBudgets: {}, tabs: DEFAULT_TABS.map(t => ({ ...t })), budgets: {}, defaultBudgets: {}, sampleBannerVisible: false, entries: [] });
 
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return createSampleState();
+          if (!raw) return normalizeState(createSampleState());
           const p = JSON.parse(raw);
-          if (!p || !Array.isArray(p.entries)) return createSampleState();
-          return {
-            currency: p.currency || 'Rs.',
-            defaultMamaBudget: Number(p.defaultMamaBudget) || 0,
-            mamaBudgets: p.mamaBudgets && typeof p.mamaBudgets === 'object' ? p.mamaBudgets : {},
-            sampleBannerVisible: Boolean(p.sampleBannerVisible),
-            entries: p.entries
-          };
-        } catch { return createSampleState(); }
+          if (!p || !Array.isArray(p.entries)) return normalizeState(createSampleState());
+          return normalizeState(p);
+        } catch { return normalizeState(createSampleState()); }
       }
 
       function loadSyncConfig() {
@@ -1536,14 +1865,42 @@ function doGet() {
       let currentMonth = getCurrentMonthKey();
       let searchQuery = '';
       let categoryFilter = 'all';
-      let shanzaTypeFilter = 'all';
+      let typeFilter = 'all';
       let mobileFiltersOpen = false;
       let editingEntryId = null;
+      let editingCatEntryId = null;
+      let editingTabId = null;
       let modalEntryType = 'expense';
       let toastTimer = null;
       let lastUndoFn = null;
       let autoSyncTimer = null;
       let syncInFlight = false;
+
+      const getTabObj = (id) => state.tabs.find(t => t.id === id) || state.tabs[0] || DEFAULT_TABS[0];
+      const getTabBudget = (tabId, mk) => {
+        const m = state.budgets[tabId];
+        if (m && Object.prototype.hasOwnProperty.call(m, mk)) return Number(m[mk]) || 0;
+        if (tabId === 'mama' && Object.prototype.hasOwnProperty.call(state.mamaBudgets, mk)) return Number(state.mamaBudgets[mk]) || 0;
+        if (Object.prototype.hasOwnProperty.call(state.defaultBudgets, tabId)) return Number(state.defaultBudgets[tabId]) || 0;
+        return tabId === 'mama' ? (Number(state.defaultMamaBudget) || 0) : 0;
+      };
+      const hasCustomTabBudget = (tabId, mk) => Boolean(state.budgets[tabId] && Object.prototype.hasOwnProperty.call(state.budgets[tabId], mk));
+      function setTabBudget(tabId, mk, amount, setDefault) {
+        if (!state.budgets[tabId]) state.budgets[tabId] = {};
+        state.budgets[tabId][mk] = amount;
+        if (setDefault) state.defaultBudgets[tabId] = amount;
+        if (tabId === 'mama') {
+          state.mamaBudgets = { ...state.budgets.mama };
+          if (setDefault) state.defaultMamaBudget = amount;
+        }
+      }
+      function slugifyTabId(name) {
+        const base = String(name || 'tab').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 24) || 'tab';
+        let id = base;
+        let n = 2;
+        while (state.tabs.some(t => t.id === id)) { id = `${base}_${n}`; n++; }
+        return id;
+      }
 
       function saveSyncConfig() {
         try { localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(syncCfg)); } catch {}
@@ -1598,13 +1955,19 @@ function doGet() {
             currency: state.currency,
             defaultMamaBudget: state.defaultMamaBudget,
             mamaBudgets: state.mamaBudgets,
+            tabs: state.tabs,
+            budgets: state.budgets,
+            defaultBudgets: state.defaultBudgets,
             entries: state.entries
           });
           syncCfg.lastSyncedAt = out.updatedAt || new Date().toISOString();
           syncCfg.pending = false;
           syncCfg.lastError = '';
           saveSyncConfig();
-          if (!opts.silent) showToast(`Backed up ${out.entryCount ?? state.entries.length} entries to Google Sheets`);
+          if (!opts.silent) {
+            const tabCount = Array.isArray(out.tabs) ? out.tabs.length : state.tabs.length;
+            showToast(`Backed up ${out.entryCount ?? state.entries.length} entries across ${tabCount} tabs`);
+          }
         } catch (err) {
           syncCfg.lastError = String(err.message || err);
           syncCfg.pending = true;
@@ -1631,21 +1994,33 @@ function doGet() {
             const byId = new Map();
             remote.entries.forEach(e => { if (e && e.id) byId.set(e.id, e); });
             state.entries.forEach(e => { if (e && e.id) byId.set(e.id, e); });
-            state.entries = Array.from(byId.values());
-            state.mamaBudgets = { ...(remote.mamaBudgets || {}), ...state.mamaBudgets };
-            if (!state.defaultMamaBudget && remote.defaultMamaBudget) state.defaultMamaBudget = Number(remote.defaultMamaBudget) || 0;
-            state.sampleBannerVisible = false;
+            const mergedBudgets = { ...(remote.budgets || {}) };
+            Object.keys(state.budgets || {}).forEach(tid => {
+              mergedBudgets[tid] = { ...(mergedBudgets[tid] || {}), ...state.budgets[tid] };
+            });
+            const mergedTabs = [...state.tabs];
+            if (Array.isArray(remote.tabs)) {
+              remote.tabs.forEach(rt => {
+                if (rt && rt.id && !mergedTabs.some(t => t.id === rt.id)) mergedTabs.push(rt);
+              });
+            }
+            state = normalizeState({
+              currency: state.currency || remote.currency || 'Rs.',
+              defaultMamaBudget: state.defaultMamaBudget || remote.defaultMamaBudget || 0,
+              mamaBudgets: { ...(remote.mamaBudgets || {}), ...state.mamaBudgets },
+              tabs: mergedTabs,
+              budgets: mergedBudgets,
+              defaultBudgets: { ...(remote.defaultBudgets || {}), ...state.defaultBudgets },
+              sampleBannerVisible: false,
+              entries: Array.from(byId.values())
+            });
+            if (!state.tabs.some(t => t.id === activeTab)) activeTab = state.tabs[0].id;
             saveState(true);
             render();
             showToast(`Merged! ${state.entries.length} total entries`);
           } else {
-            state = {
-              currency: remote.currency || 'Rs.',
-              defaultMamaBudget: Number(remote.defaultMamaBudget) || 0,
-              mamaBudgets: remote.mamaBudgets && typeof remote.mamaBudgets === 'object' ? remote.mamaBudgets : {},
-              sampleBannerVisible: false,
-              entries: remote.entries
-            };
+            state = normalizeState({ ...remote, sampleBannerVisible: false });
+            if (!state.tabs.some(t => t.id === activeTab)) activeTab = state.tabs[0].id;
             saveState(false);
             render();
             showToast(`Restored ${state.entries.length} entries from Google Sheets`);
@@ -1706,7 +2081,7 @@ function doGet() {
         let dotClass = 'sync-dot';
         let label = 'Google Sheets';
         let statusText = 'Not connected yet';
-        let detail = 'Connect a Google Sheet via Apps Script to back up Expenses, Monthly Summary, and restore across devices.';
+        let detail = 'Connect a Google Sheet via Apps Script to back up separate Personal, Mama, and Shanza tabs plus Monthly Summary.';
 
         if (syncInFlight) {
           dotClass = 'sync-dot pending';
@@ -1769,13 +2144,11 @@ function doGet() {
         return fmtMoney(abs);
       }
 
-      // --- Stats Calculations ---
-      const getMamaBudget = (mk) => Object.prototype.hasOwnProperty.call(state.mamaBudgets, mk)
-        ? (Number(state.mamaBudgets[mk]) || 0) : (Number(state.defaultMamaBudget) || 0);
-      const getMonthEntries = (tab, mk) => state.entries.filter(e => e.tab === tab && e.date.startsWith(mk));
+      // --- Stats Calculations (work for built-in and custom tabs) ---
+      const getMonthEntries = (tabId, mk) => state.entries.filter(e => e.tab === tabId && e.date.startsWith(mk));
 
-      function calcPersonal(mk) {
-        const entries = getMonthEntries('personal', mk);
+      function calcTracking(tabId, mk) {
+        const entries = getMonthEntries(tabId, mk);
         let totalCents = 0;
         const byCat = {};
         const byDay = {};
@@ -1793,8 +2166,8 @@ function doGet() {
         return { entries, total: fromCents(totalCents), count: entries.length, dailyAvg: fromCents(Math.round(totalCents / div)), topCategory: categories[0] || null, categories, byDay };
       }
 
-      function calcMama(mk) {
-        const entries = getMonthEntries('mama', mk);
+      function calcBudget(tabId, mk) {
+        const entries = getMonthEntries(tabId, mk);
         let spentCents = 0, repaidCents = 0;
         const byCat = {};
         entries.forEach(e => {
@@ -1802,7 +2175,7 @@ function doGet() {
           if (e.type === 'repayment') repaidCents += c;
           else { spentCents += c; byCat[e.category] = (byCat[e.category] || 0) + c; }
         });
-        const budgetCents = toCents(getMamaBudget(mk));
+        const budgetCents = toCents(getTabBudget(tabId, mk));
         const netLeftCents = budgetCents - spentCents + repaidCents;
         const categories = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([name, c], i) => ({
           name, amount: fromCents(c), pct: spentCents > 0 ? (c / spentCents) * 100 : 0, color: CHART_VARS[i % CHART_VARS.length]
@@ -1814,8 +2187,8 @@ function doGet() {
         };
       }
 
-      function calcShanza(mk) {
-        const entries = getMonthEntries('shanza', mk);
+      function calcOwed(tabId, mk) {
+        const entries = getMonthEntries(tabId, mk);
         let mSpentC = 0, mRepaidC = 0;
         const byCat = {};
         entries.forEach(e => {
@@ -1825,7 +2198,7 @@ function doGet() {
         });
         let pSpentC = 0, pRepaidC = 0, allSpentC = 0, allRepaidC = 0;
         state.entries.forEach(e => {
-          if (e.tab !== 'shanza') return;
+          if (e.tab !== tabId) return;
           const eMk = e.date.slice(0, 7);
           const c = toCents(e.amount);
           if (eMk < mk) { if (e.type === 'repayment') pRepaidC += c; else pSpentC += c; }
@@ -1852,30 +2225,47 @@ function doGet() {
 
       // --- Render Helpers ---
       function renderHeaderAndTabs() {
+        if (!state.tabs.some(t => t.id === activeTab)) activeTab = state.tabs[0].id;
         document.getElementById('month-label').textContent = formatMonthLabel(currentMonth);
         document.getElementById('btn-jump-today').classList.toggle('hidden', currentMonth === getCurrentMonthKey());
         document.getElementById('sample-banner').classList.toggle('hidden', !(state.sampleBannerVisible && state.entries.length > 0));
 
-        const p = calcPersonal(currentMonth);
-        const m = calcMama(currentMonth);
-        const s = calcShanza(currentMonth);
+        const tabScroll = document.getElementById('tab-scroll');
+        tabScroll.innerHTML = state.tabs.map(t => {
+          let subText = 'No spend';
+          let subCls = 'tab-sub tabular';
+          if (t.mode === 'personal') {
+            const p = calcTracking(t.id, currentMonth);
+            subText = p.total > 0 ? fmtCompact(p.total) : 'No spend';
+          } else if (t.mode === 'budget') {
+            const m = calcBudget(t.id, currentMonth);
+            if (m.budget <= 0) subText = m.spent > 0 ? fmtCompact(m.spent) : 'No budget';
+            else if (m.owes > 0) { subText = `Owes ${fmtCompact(m.owes)}`; subCls += ' text-error'; }
+            else { subText = `${fmtCompact(m.left)} left`; subCls += ' text-success'; }
+          } else {
+            const s = calcOwed(t.id, currentMonth);
+            if (s.totalBalance > 0) { subText = `Owes ${fmtCompact(s.totalBalance)}`; subCls += ' text-warning'; }
+            else if (s.totalBalance < 0) { subText = `Credit ${fmtCompact(Math.abs(s.totalBalance))}`; subCls += ' text-success'; }
+            else subText = 'Settled';
+          }
+          return `
+            <button type="button" data-tab="${esc(t.id)}" class="tab-btn ${t.id === activeTab ? 'active' : ''}">
+              <span class="tab-name">${esc(t.name)}</span>
+              <span class="${subCls}">${subText}</span>
+            </button>`;
+        }).join('');
 
-        const subP = document.getElementById('tab-sub-personal');
-        subP.textContent = p.total > 0 ? fmtCompact(p.total) : 'No spend';
-        subP.className = 'tab-sub tabular';
-
-        const subM = document.getElementById('tab-sub-mama');
-        if (m.budget <= 0) { subM.textContent = m.spent > 0 ? fmtCompact(m.spent) : 'No budget'; subM.className = 'tab-sub tabular'; }
-        else if (m.owes > 0) { subM.textContent = `Owes ${fmtCompact(m.owes)}`; subM.className = 'tab-sub tabular text-error'; }
-        else { subM.textContent = `${fmtCompact(m.left)} left`; subM.className = 'tab-sub tabular text-success'; }
-
-        const subS = document.getElementById('tab-sub-shanza');
-        if (s.totalBalance > 0) { subS.textContent = `Owes ${fmtCompact(s.totalBalance)}`; subS.className = 'tab-sub tabular text-warning'; }
-        else if (s.totalBalance < 0) { subS.textContent = `Credit ${fmtCompact(Math.abs(s.totalBalance))}`; subS.className = 'tab-sub tabular text-success'; }
-        else { subS.textContent = 'Settled'; subS.className = 'tab-sub tabular'; }
-
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.tab === activeTab);
+        tabScroll.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (btn.dataset.tab === activeTab) return;
+            activeTab = btn.dataset.tab;
+            searchQuery = '';
+            categoryFilter = 'all';
+            typeFilter = 'all';
+            render();
+            const act = document.querySelector(`.tab-btn.active`);
+            if (act && act.scrollIntoView) act.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+          });
         });
         updateSyncUI();
       }
@@ -1919,16 +2309,22 @@ function doGet() {
         return `<div class="chart-wrap"><div class="chart-header"><span>Daily spending (${formatShortMonth(mk)})</span><span class="tabular">Peak: ${fmtMoney(fromCents(maxC))}</span></div><div class="chart-scroll"><svg viewBox="0 0 ${w} ${h}" class="chart-svg" role="img" aria-label="Daily spending">${bars}</svg></div></div>`;
       }
 
-      function renderLedger(allEntries, tab, catPresets) {
+      function getPresetCats(tabObj, type = 'expense') {
+        const key = tabObj.mode === 'budget' ? 'mama' : tabObj.mode === 'owed' ? 'shanza' : 'personal';
+        return (CATEGORIES[key] && CATEGORIES[key][type]) || CATEGORIES.personal.expense;
+      }
+
+      function renderLedger(allEntries, tabObj) {
+        const catPresets = getPresetCats(tabObj, 'expense');
         const q = searchQuery.trim().toLowerCase();
         const filtered = allEntries.filter(e => {
-          if (tab === 'shanza' && shanzaTypeFilter !== 'all' && e.type !== shanzaTypeFilter) return false;
+          if (tabObj.mode === 'owed' && typeFilter !== 'all' && e.type !== typeFilter) return false;
           if (categoryFilter !== 'all' && e.category !== categoryFilter) return false;
           if (q && !`${e.title} ${e.category} ${e.note || ''}`.toLowerCase().includes(q)) return false;
           return true;
         }).sort((a, b) => a.date !== b.date ? b.date.localeCompare(a.date) : b.id.localeCompare(a.id));
 
-        const hasFilters = q !== '' || categoryFilter !== 'all' || (tab === 'shanza' && shanzaTypeFilter !== 'all');
+        const hasFilters = q !== '' || categoryFilter !== 'all' || (tabObj.mode === 'owed' && typeFilter !== 'all');
         const catSet = new Set(catPresets);
         allEntries.forEach(e => catSet.add(e.category));
         const catOptions = Array.from(catSet).map(c => `<option value="${esc(c)}" ${categoryFilter === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
@@ -1936,7 +2332,7 @@ function doGet() {
         let listHtml = '';
         if (filtered.length === 0) {
           if (allEntries.length === 0) {
-            listHtml = `<div class="empty-state"><p>No entries recorded for this month yet.</p><button type="button" data-open-entry="expense" class="btn btn-primary btn-sm" style="flex:0;">${icPlus(14)} Record first expense</button></div>`;
+            listHtml = `<div class="empty-state"><p>No entries recorded in ${esc(tabObj.name)} for this month yet.</p><button type="button" data-open-entry="expense" class="btn btn-primary btn-sm" style="flex:0;">${icPlus(14)} Record first expense</button></div>`;
           } else {
             listHtml = `<div class="empty-state"><p>No entries match your filter.</p><button type="button" id="btn-clear-filters" class="link-btn">Clear filters</button></div>`;
           }
@@ -1949,7 +2345,7 @@ function doGet() {
             g.netC += e.type === 'repayment' ? -toCents(e.amount) : toCents(e.amount);
           });
           listHtml = groups.map(g => {
-            const subLbl = tab === 'personal' ? fmtMoney(fromCents(g.netC)) : (g.netC < 0 ? `Paid ${fmtMoney(fromCents(Math.abs(g.netC)))}` : fmtMoney(fromCents(g.netC)));
+            const subLbl = tabObj.mode === 'personal' ? fmtMoney(fromCents(g.netC)) : (g.netC < 0 ? `Paid ${fmtMoney(fromCents(Math.abs(g.netC)))}` : fmtMoney(fromCents(g.netC)));
             const rows = g.items.map(e => {
               const repay = e.type === 'repayment';
               return `
@@ -1957,7 +2353,9 @@ function doGet() {
                   <div class="entry-main">
                     <div class="entry-top">
                       <span class="entry-title">${esc(e.title)}</span>
-                      ${repay ? `<span class="pill tint-success" style="font-size:11px;padding:1px 7px;">Paid back</span><span class="text-muted" style="font-size:12px;">${esc(e.category)}</span>` : `<span class="entry-tag">${esc(e.category)}</span>`}
+                      ${repay
+                        ? `<span class="pill tint-success" style="font-size:11px;padding:1px 7px;">Paid back</span><button type="button" data-cat-id="${esc(e.id)}" class="entry-tag ${e.categoryManual ? 'manual' : ''}" title="Edit method">${esc(e.category)}${icEdit(10)}</button>`
+                        : `<button type="button" data-cat-id="${esc(e.id)}" class="entry-tag ${e.categoryManual ? 'manual' : ''}" title="Edit category">${esc(e.category)}${icEdit(10)}</button>`}
                     </div>
                     ${e.note ? `<div class="entry-note truncate">${esc(e.note)}</div>` : ''}
                   </div>
@@ -1974,10 +2372,10 @@ function doGet() {
           }).join('');
         }
 
-        const shanzaPills = tab === 'shanza' ? `
+        const typePills = tabObj.mode === 'owed' ? `
           <div class="seg-pills">
             ${[['all', 'All'], ['expense', 'Expenses'], ['repayment', 'Paid back']].map(([v, l]) =>
-              `<button type="button" data-shanza-filter="${v}" class="seg-pill ${shanzaTypeFilter === v ? 'active' : ''}">${l}</button>`
+              `<button type="button" data-type-filter="${v}" class="seg-pill ${typeFilter === v ? 'active' : ''}">${l}</button>`
             ).join('')}
           </div>` : '';
 
@@ -1990,7 +2388,7 @@ function doGet() {
               </div>
               <button type="button" id="btn-toggle-filters" class="chip-btn mobile-only ${hasFilters ? 'tint-primary' : ''}">${icFilter()} Filter${hasFilters ? ' •' : ''}</button>
               <div class="filters-row ${mobileFiltersOpen ? 'open' : ''}">
-                ${shanzaPills}
+                ${typePills}
                 <div class="search-wrap">${icSearch()}<input id="ledger-search" type="search" value="${esc(searchQuery)}" placeholder="Search..." class="input input-sm" /></div>
                 <select id="ledger-category-filter" class="select input-sm" style="width:auto;max-width:155px;" aria-label="Filter by category">
                   <option value="all">All categories</option>${catOptions}
@@ -2001,13 +2399,13 @@ function doGet() {
           </section>`;
       }
 
-      function renderPersonalTab() {
-        const s = calcPersonal(currentMonth);
+      function renderTrackingTab(tabObj) {
+        const s = calcTracking(tabObj.id, currentMonth);
         return `
           <section class="card summary-card">
             <div class="summary-top">
               <div class="summary-info">
-                <div class="hero-label">Total spent in ${formatMonthLabel(currentMonth)}</div>
+                <div class="hero-label">${esc(tabObj.name)} spent in ${formatMonthLabel(currentMonth)}</div>
                 <div class="hero-value tabular">${fmtMoney(s.total)}</div>
                 <div class="meta-row tabular">
                   <span>Daily avg: <strong>${fmtMoney(s.dailyAvg)}</strong></span>
@@ -2017,20 +2415,22 @@ function doGet() {
               </div>
               <div class="action-stack">
                 <button type="button" data-open-entry="expense" class="btn btn-primary">${icPlus()} Add Expense</button>
+                ${!tabObj.locked ? `<button type="button" id="btn-edit-tab" class="btn btn-outline btn-sm">${icEdit(13)} Edit Tab</button>` : ''}
               </div>
             </div>
             ${renderCategoryBar(s.categories)}
             ${renderDailyChart(s.byDay, currentMonth)}
           </section>
-          ${renderLedger(s.entries, 'personal', CATEGORIES.personal.expense)}`;
+          ${renderLedger(s.entries, tabObj)}`;
       }
 
-      function renderMamaTab() {
-        const s = calcMama(currentMonth);
-        let pillCls = 'tint-muted', pillTxt = 'Budget not set', headline = 'No monthly budget set yet', sub = 'Set a budget for Mama to track remaining or owed amount.', valCls = '', barCol = 'var(--primary)';
+      function renderBudgetTab(tabObj) {
+        const s = calcBudget(tabObj.id, currentMonth);
+        const nm = esc(tabObj.name);
+        let pillCls = 'tint-muted', pillTxt = 'Budget not set', headline = 'No monthly budget set yet', sub = `Set a budget for ${nm} to track remaining or owed amount.`, valCls = '', barCol = 'var(--primary)';
         if (s.budget > 0) {
           if (s.owes > 0) {
-            pillCls = 'tint-error'; pillTxt = 'Over budget'; headline = `Mama owes you ${fmtMoney(s.owes)}`;
+            pillCls = 'tint-error'; pillTxt = 'Over budget'; headline = `${nm} owes you ${fmtMoney(s.owes)}`;
             sub = `Budget exceeded by ${fmtMoney(s.owes)} (${s.pctUsed.toFixed(0)}% of ${fmtMoney(s.budget)})`; valCls = 'text-error'; barCol = 'var(--error)';
           } else if (s.left === 0) {
             pillCls = 'tint-warning'; pillTxt = 'Limit reached'; headline = `Budget fully used (${fmtMoney(0)} left)`;
@@ -2058,6 +2458,7 @@ function doGet() {
                   <button type="button" id="btn-edit-budget" class="btn btn-outline btn-sm">${icEdit(13)} ${s.budget > 0 ? 'Edit Budget' : 'Set Budget'}</button>
                   ${showRepay ? `<button type="button" data-open-entry="repayment" class="btn btn-sm tint-success">${icDown(13)} Repaid</button>` : ''}
                 </div>
+                ${!tabObj.locked ? `<button type="button" id="btn-edit-tab" class="btn btn-outline btn-sm">${icEdit(13)} Edit Tab</button>` : ''}
               </div>
             </div>
             ${s.budget > 0 ? `
@@ -2068,25 +2469,26 @@ function doGet() {
             <div class="stat-grid">
               <div><div class="stat-label">Budget</div><div class="stat-value tabular">${s.budget > 0 ? fmtMoney(s.budget) : '—'}</div></div>
               <div><div class="stat-label">Spent</div><div class="stat-value tabular">${fmtMoney(s.spent)}</div>${s.repaid > 0 ? `<div class="stat-note tabular">−${fmtMoney(s.repaid)} repaid</div>` : ''}</div>
-              <div><div class="stat-label">${s.owes > 0 ? 'Mama owes' : 'Left'}</div><div class="stat-value tabular ${s.owes > 0 ? 'text-error' : s.budget > 0 ? 'text-success' : ''}">${s.budget > 0 ? fmtMoney(s.owes > 0 ? s.owes : s.left) : '—'}</div></div>
+              <div><div class="stat-label">${s.owes > 0 ? `${nm} owes` : 'Left'}</div><div class="stat-value tabular ${s.owes > 0 ? 'text-error' : s.budget > 0 ? 'text-success' : ''}">${s.budget > 0 ? fmtMoney(s.owes > 0 ? s.owes : s.left) : '—'}</div></div>
             </div>
             ${renderCategoryBar(s.categories)}
           </section>
-          ${renderLedger(s.entries, 'mama', CATEGORIES.mama.expense)}`;
+          ${renderLedger(s.entries, tabObj)}`;
       }
 
-      function renderShanzaTab() {
-        const s = calcShanza(currentMonth);
-        let pillCls = 'tint-success', pillTxt = 'Settled', headline = 'All settled with Shanza', valCls = 'text-success';
-        let sub = `Through ${formatMonthLabel(currentMonth)}, Shanza owes you ${fmtMoney(0)}.`;
+      function renderOwedTab(tabObj) {
+        const s = calcOwed(tabObj.id, currentMonth);
+        const nm = esc(tabObj.name);
+        let pillCls = 'tint-success', pillTxt = 'Settled', headline = `All settled with ${nm}`, valCls = 'text-success';
+        let sub = `Through ${formatMonthLabel(currentMonth)}, ${nm} owes you ${fmtMoney(0)}.`;
         if (s.totalBalance > 0) {
-          pillCls = 'tint-warning'; pillTxt = 'Balance owed'; headline = `Shanza owes you ${fmtMoney(s.totalBalance)}`; valCls = 'text-warning';
+          pillCls = 'tint-warning'; pillTxt = 'Balance owed'; headline = `${nm} owes you ${fmtMoney(s.totalBalance)}`; valCls = 'text-warning';
           sub = s.priorBalance !== 0
             ? `${s.priorBalance > 0 ? fmtMoney(s.priorBalance) + ' carried from earlier months' : fmtMoney(Math.abs(s.priorBalance)) + ' prior credit'} + ${fmtMoney(s.monthNet, { showSign: true })} net in ${formatShortMonth(currentMonth)}`
-            : 'No budget set — every expense adds to what she owes.';
+            : 'No budget set — every expense adds to the running balance owed.';
         } else if (s.totalBalance < 0) {
           pillCls = 'tint-success'; pillTxt = 'Overpaid'; headline = `Advance credit of ${fmtMoney(Math.abs(s.totalBalance))}`; valCls = 'text-success';
-          sub = `Shanza paid ${fmtMoney(Math.abs(s.totalBalance))} more than total expenses.`;
+          sub = `${nm} paid ${fmtMoney(Math.abs(s.totalBalance))} more than total expenses.`;
         }
         return `
           <section class="card summary-card">
@@ -2099,6 +2501,7 @@ function doGet() {
               <div class="action-stack">
                 <button type="button" data-open-entry="expense" class="btn btn-primary">${icPlus()} Add Expense</button>
                 <button type="button" data-open-entry="repayment" class="btn btn-sm tint-success" style="padding:9px 14px;font-size:13.5px;">${icDown(14)} Record Repayment</button>
+                ${!tabObj.locked ? `<button type="button" id="btn-edit-tab" class="btn btn-outline btn-sm">${icEdit(13)} Edit Tab</button>` : ''}
               </div>
             </div>
             ${s.allSpent > 0 ? `
@@ -2113,7 +2516,7 @@ function doGet() {
             </div>
             ${renderCategoryBar(s.categories)}
           </section>
-          ${renderLedger(s.entries, 'shanza', CATEGORIES.shanza.expense)}`;
+          ${renderLedger(s.entries, tabObj)}`;
       }
 
       function render() {
@@ -2122,7 +2525,8 @@ function doGet() {
         const active = document.activeElement;
         const wasSearch = active && active.id === 'ledger-search';
         const pos = wasSearch ? active.selectionStart : null;
-        container.innerHTML = activeTab === 'personal' ? renderPersonalTab() : activeTab === 'mama' ? renderMamaTab() : renderShanzaTab();
+        const tabObj = getTabObj(activeTab);
+        container.innerHTML = tabObj.mode === 'budget' ? renderBudgetTab(tabObj) : tabObj.mode === 'owed' ? renderOwedTab(tabObj) : renderTrackingTab(tabObj);
         bindDynamicEvents();
         if (wasSearch) {
           const inp = document.getElementById('ledger-search');
@@ -2134,16 +2538,19 @@ function doGet() {
         document.querySelectorAll('[data-open-entry]').forEach(b => b.addEventListener('click', () => openEntryModal(b.dataset.openEntry, null)));
         const eb = document.getElementById('btn-edit-budget');
         if (eb) eb.addEventListener('click', openBudgetModal);
+        const et = document.getElementById('btn-edit-tab');
+        if (et) et.addEventListener('click', () => openTabModal(activeTab));
         document.querySelectorAll('[data-edit-id]').forEach(b => b.addEventListener('click', () => {
           const e = state.entries.find(x => x.id === b.dataset.editId);
           if (e) openEntryModal(e.type || 'expense', e);
         }));
+        document.querySelectorAll('[data-cat-id]').forEach(b => b.addEventListener('click', () => openCatModal(b.dataset.catId)));
         document.querySelectorAll('[data-delete-id]').forEach(b => b.addEventListener('click', () => deleteEntry(b.dataset.deleteId)));
         document.querySelectorAll('[data-filter-cat]').forEach(b => b.addEventListener('click', () => {
           categoryFilter = categoryFilter === b.dataset.filterCat ? 'all' : b.dataset.filterCat; render();
         }));
-        document.querySelectorAll('[data-shanza-filter]').forEach(b => b.addEventListener('click', () => {
-          shanzaTypeFilter = b.dataset.shanzaFilter; render();
+        document.querySelectorAll('[data-type-filter]').forEach(b => b.addEventListener('click', () => {
+          typeFilter = b.dataset.typeFilter; render();
         }));
         const tf = document.getElementById('btn-toggle-filters');
         if (tf) tf.addEventListener('click', () => { mobileFiltersOpen = !mobileFiltersOpen; render(); });
@@ -2152,11 +2559,13 @@ function doGet() {
         const cf = document.getElementById('ledger-category-filter');
         if (cf) cf.addEventListener('change', (e) => { categoryFilter = e.target.value; render(); });
         const clr = document.getElementById('btn-clear-filters');
-        if (clr) clr.addEventListener('click', () => { searchQuery = ''; categoryFilter = 'all'; shanzaTypeFilter = 'all'; render(); });
+        if (clr) clr.addEventListener('click', () => { searchQuery = ''; categoryFilter = 'all'; typeFilter = 'all'; render(); });
       }
 
-      // --- Auto Categorizer (no manual category selection needed) ---
-      function autoCategorize(tab, title, note, type) {
+      // --- Auto Categorizer (no manual category selection needed; editable per item or tab) ---
+      function autoCategorize(tabIdOrObj, title, note, type) {
+        const tabObj = typeof tabIdOrObj === 'object' && tabIdOrObj ? tabIdOrObj : getTabObj(tabIdOrObj);
+        const mode = tabObj ? tabObj.mode : 'personal';
         const text = `${title || ''} ${note || ''}`.toLowerCase();
         const has = (re) => re.test(text);
 
@@ -2170,42 +2579,38 @@ function doGet() {
           return 'Repayment';
         }
 
-        // Order matters: more specific rules first
         if (has(/\b(medicine|medicines|meds|dawai|dawa|pharmacy|chemist|clinic|doctor|dr\.?|hospital|checkup|lab|test|blood|bp|panadol|vitamin|syrup|tablet|injection|dentist|dental|optician|glasses|health)\b/)) {
-          return tab === 'mama' ? 'Medicine & Health' : 'Health';
+          return mode === 'budget' ? 'Medicine & Health' : 'Health';
         }
         if (has(/\b(daraz|amazon|shein|temu|aliexpress|online\s*order|online|parcel|cod|delivery\s*order)\b/)) {
-          return tab === 'shanza' ? 'Online Orders' : 'Shopping';
+          return mode === 'owed' ? 'Online Orders' : 'Shopping';
         }
         if (has(/\b(maid|cook|driver|guard|chowkidar|servant|cleaner|kaam\s*wali|domestic|helper|laundry|dhobi|iron|istri|salary|wages)\b/)) {
-          return tab === 'mama' ? 'Domestic Help' : 'Household';
+          return mode === 'budget' ? 'Domestic Help' : 'Household';
         }
         if (has(/\b(mobile|package|pkg|easyload|load|balance|recharge|jazz|zong|telenor|ufone|onic|ptcl|nayatel|stormfiber|transworld|wifi|wi-fi|internet|broadband|data|sim)\b/)) {
-          return tab === 'shanza' ? 'Bills & Mobile' : tab === 'mama' ? 'Utility Bills' : 'Mobile & Internet';
+          return mode === 'owed' ? 'Bills & Mobile' : mode === 'budget' ? 'Utility Bills' : 'Mobile & Internet';
         }
         if (has(/\b(electricity|bijli|lesco|iesco|k-?electric|mepco|gepco|fesco|pesco|hesco|wapda|gas|sngpl|ssgc|cylinder|lpg|water|sewerage|utility|bill|bills|rent|maintenance|committee|netflix|spotify|youtube|icloud|chatgpt|subscription|prime|gym|membership)\b/)) {
-          return tab === 'personal' ? 'Bills & Subscriptions' : tab === 'shanza' ? 'Bills & Mobile' : 'Utility Bills';
+          return mode === 'personal' ? 'Bills & Subscriptions' : mode === 'owed' ? 'Bills & Mobile' : 'Utility Bills';
         }
         if (has(/\b(fuel|petrol|diesel|cng|pso|shell|total|attock|hascol|caltex|uber|careem|indrive|indriver|yango|bykea|rickshaw|auto|taxi|cab|ride|fare|bus|train|metro|flight|ticket|toll|parking|oil\s*change|car|bike|tyre|tire|puncture|mechanic|wash|transport|travel)\b/)) {
-          return tab === 'personal' ? 'Transport & Fuel' : 'Transport';
+          return mode === 'personal' ? 'Transport & Fuel' : 'Transport';
         }
         if (has(/\b(grocery|groceries|rashan|ration|kiryana|imtiaz|carrefour|metro|al-?fatah|alfatah|chase|hyperstar|supermarket|mart|store|sabzi|sabzee|vegetable|vegetables|fruit|fruits|milk|doodh|yogurt|dahi|egg|eggs|anda|bread|flour|atta|rice|chawal|sugar|cheeni|oil|ghee|daal|dal|lentils|spices|masala|chicken|meat|gosht|mutton|beef|fish|pantry|tea\s*pack)\b/)) {
-          return tab === 'shanza' ? 'Shopping' : 'Groceries';
+          return mode === 'owed' ? 'Shopping' : 'Groceries';
         }
         if (has(/\b(lunch|dinner|breakfast|nashta|brunch|chai|tea|coffee|latte|cafe|restaurant|hotel|foodpanda|food|meal|eat|eating|outing|hangout|treat|burger|pizza|shawarma|biryani|pulao|karahi|tikka|bbq|kfc|mcdonald|cheezious|subway|hardee|bakery|cake|pastry|donut|ice\s*cream|juice|drink|cold\s*drink|soda|snack|snacks|fries|chips|samosa|roll|paratha|naan|roti)\b/)) {
-          return tab === 'shanza' ? 'Food & Outing' : tab === 'mama' ? 'Groceries' : 'Food & Dining';
+          return mode === 'owed' ? 'Food & Outing' : mode === 'budget' ? 'Groceries' : 'Food & Dining';
         }
         if (has(/\b(repair|plumber|electrician|carpenter|painter|paint|ac\b|fridge|geyser|ups|battery|solar|bulb|light|fan|filter|kitchen|utensil|detergent|surf|soap|shampoo\s*pack|harpic|phenyl|tissue|mop|broom|furniture|bedsheet|curtain|household|home)\b/)) {
-          return tab === 'mama' ? 'Household' : 'Shopping';
+          return mode === 'budget' ? 'Household' : 'Shopping';
         }
         if (has(/\b(cash\s*lent|lent|lend|udhaar|udhar|borrow|borrowed|loan|pocket\s*money|given|cash)\b/)) {
-          return tab === 'shanza' ? 'Cash Lent' : 'Other';
+          return mode === 'owed' ? 'Cash Lent' : 'Other';
         }
         if (has(/\b(shop|shopping|clothes|cloth|shirt|tee|t-?shirt|jeans|trouser|pant|kurta|shalwar|suit|dress|abaya|dupatta|jacket|hoodie|sweater|shoe|shoes|sandal|slipper|heels|bag|purse|wallet|watch|jewellery|jewelry|ring|makeup|cosmetic|skincare|serum|lotion|cream|perfume|gift|present|mall|khaadi|sapphire|alkaram|outfitters|sana|limelight|bata|servis|socks|salon|parlour|haircut|barber)\b/)) {
           return 'Shopping';
-        }
-        if (has(/\b(book|stationery|pen|print|photocopy|course|class|tuition|fee|fees|school|college|uni|university|exam)\b/)) {
-          return 'Other';
         }
         return 'Other';
       }
@@ -2213,6 +2618,12 @@ function doGet() {
       function updateAutoCategoryBadge() {
         const badge = document.getElementById('entry-auto-cat');
         if (!badge) return;
+        const ex = editingEntryId ? state.entries.find(e => e.id === editingEntryId) : null;
+        if (ex && ex.categoryManual && ex.category) {
+          badge.textContent = modalEntryType === 'repayment' ? `Method: ${ex.category} (custom)` : `Category: ${ex.category} (custom)`;
+          badge.classList.remove('hidden');
+          return;
+        }
         const title = document.getElementById('entry-title').value.trim();
         const note = document.getElementById('entry-note').value.trim();
         if (!title && !note) {
@@ -2225,15 +2636,16 @@ function doGet() {
       }
 
       function updateEntryTypeUI() {
+        const tabObj = getTabObj(activeTab);
         const isRepay = modalEntryType === 'repayment';
-        const name = activeTab === 'mama' ? 'Mama' : activeTab === 'shanza' ? 'Shanza' : 'Personal';
+        const name = tabObj.name;
         document.getElementById('entry-modal-title').textContent = editingEntryId
           ? (isRepay ? `Edit Repayment (${name})` : `Edit Expense (${name})`)
           : (isRepay ? `Record Repayment — ${name}` : `Add Expense — ${name}`);
         document.getElementById('entry-modal-subtitle').textContent = isRepay
           ? `Reduces what ${name} owes you`
-          : activeTab === 'mama' ? "Deducted from Mama's monthly budget"
-          : activeTab === 'shanza' ? "Added to Shanza's running balance"
+          : tabObj.mode === 'budget' ? `Deducted from ${name}'s monthly budget`
+          : tabObj.mode === 'owed' ? `Added to ${name}'s running balance`
           : `Logged under ${formatMonthLabel(currentMonth)}`;
         document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('active', b.dataset.entryType === modalEntryType));
         document.getElementById('entry-title').placeholder = isRepay ? 'e.g. Bank transfer, Cash payback' : 'e.g. Groceries, Medicine, Fuel';
@@ -2242,12 +2654,12 @@ function doGet() {
         const fillBtn = document.getElementById('btn-fill-owed');
         const ex = editingEntryId ? state.entries.find(e => e.id === editingEntryId) : null;
         let owed = 0;
-        if (isRepay && activeTab === 'shanza') {
-          let c = toCents(calcShanza(currentMonth).totalBalance);
+        if (isRepay && tabObj.mode === 'owed') {
+          let c = toCents(calcOwed(tabObj.id, currentMonth).totalBalance);
           if (ex && ex.date.slice(0, 7) <= currentMonth) c += ex.type === 'repayment' ? toCents(ex.amount) : -toCents(ex.amount);
           owed = c > 0 ? fromCents(c) : 0;
-        } else if (isRepay && activeTab === 'mama') {
-          let c = toCents(calcMama(currentMonth).netLeft);
+        } else if (isRepay && tabObj.mode === 'budget') {
+          let c = toCents(calcBudget(tabObj.id, currentMonth).netLeft);
           if (ex && ex.date.slice(0, 7) === currentMonth) c += ex.type === 'repayment' ? -toCents(ex.amount) : toCents(ex.amount);
           owed = c < 0 ? fromCents(Math.abs(c)) : 0;
         }
@@ -2260,36 +2672,38 @@ function doGet() {
       function updateLivePreview() {
         const box = document.getElementById('entry-live-preview');
         const val = Number(document.getElementById('entry-amount').value);
-        if (!val || val <= 0 || activeTab === 'personal') { box.classList.add('hidden'); return; }
+        const tabObj = getTabObj(activeTab);
+        if (!val || val <= 0 || tabObj.mode === 'personal') { box.classList.add('hidden'); return; }
         const mk = (document.getElementById('entry-date').value || defaultDateForMonth(currentMonth)).slice(0, 7);
         const ex = editingEntryId ? state.entries.find(e => e.id === editingEntryId) : null;
-        if (activeTab === 'mama') {
-          const s = calcMama(mk);
+        if (tabObj.mode === 'budget') {
+          const s = calcBudget(tabObj.id, mk);
           if (s.budget <= 0) {
             box.className = 'preview-box tint-muted tabular'; box.textContent = `No budget set for ${formatShortMonth(mk)} yet.`; box.classList.remove('hidden'); return;
           }
           let net = toCents(s.netLeft);
           if (ex && ex.date.slice(0, 7) === mk) net += ex.type === 'repayment' ? -toCents(ex.amount) : toCents(ex.amount);
           net += modalEntryType === 'repayment' ? toCents(val) : -toCents(val);
-          if (net < 0) { box.className = 'preview-box tint-error tabular'; box.textContent = `After this: Mama will owe you ${fmtMoney(fromCents(Math.abs(net)))}`; }
+          if (net < 0) { box.className = 'preview-box tint-error tabular'; box.textContent = `After this: ${tabObj.name} will owe you ${fmtMoney(fromCents(Math.abs(net)))}`; }
           else { box.className = 'preview-box tint-success tabular'; box.textContent = `After this: ${fmtMoney(fromCents(net))} left in ${formatShortMonth(mk)} budget`; }
           box.classList.remove('hidden');
         } else {
-          let bal = toCents(calcShanza(mk).totalBalance);
+          let bal = toCents(calcOwed(tabObj.id, mk).totalBalance);
           if (ex && ex.date.slice(0, 7) <= mk) bal += ex.type === 'repayment' ? toCents(ex.amount) : -toCents(ex.amount);
           bal += modalEntryType === 'repayment' ? -toCents(val) : toCents(val);
-          if (bal > 0) { box.className = 'preview-box tint-warning tabular'; box.textContent = `After this: Shanza will owe you ${fmtMoney(fromCents(bal))}`; }
-          else if (bal === 0) { box.className = 'preview-box tint-success tabular'; box.textContent = 'After this: Balance with Shanza is settled!'; }
+          if (bal > 0) { box.className = 'preview-box tint-warning tabular'; box.textContent = `After this: ${tabObj.name} will owe you ${fmtMoney(fromCents(bal))}`; }
+          else if (bal === 0) { box.className = 'preview-box tint-success tabular'; box.textContent = `After this: Balance with ${tabObj.name} is settled!`; }
           else { box.className = 'preview-box tint-success tabular'; box.textContent = `After this: ${fmtMoney(fromCents(Math.abs(bal)))} advance credit`; }
           box.classList.remove('hidden');
         }
       }
 
       function openEntryModal(type = 'expense', entry = null) {
+        const tabObj = getTabObj(activeTab);
         editingEntryId = entry ? entry.id : null;
-        modalEntryType = entry ? (entry.type || 'expense') : (activeTab === 'personal' ? 'expense' : type);
+        modalEntryType = entry ? (entry.type || 'expense') : (tabObj.mode === 'personal' ? 'expense' : type);
         document.getElementById('entry-currency-prefix').textContent = state.currency;
-        document.getElementById('entry-type-wrap').classList.toggle('hidden', activeTab === 'personal');
+        document.getElementById('entry-type-wrap').classList.toggle('hidden', tabObj.mode === 'personal');
         document.getElementById('entry-amount').value = entry ? entry.amount : '';
         document.getElementById('entry-title').value = entry ? entry.title : '';
         document.getElementById('entry-date').value = entry ? entry.date : defaultDateForMonth(currentMonth);
@@ -2300,13 +2714,102 @@ function doGet() {
       }
 
       function openBudgetModal() {
-        const cur = getMamaBudget(currentMonth);
+        const tabObj = getTabObj(activeTab);
+        const cur = getTabBudget(tabObj.id, currentMonth);
+        document.getElementById('budget-modal-title').textContent = `${tabObj.name}'s Monthly Budget`;
         document.getElementById('budget-modal-subtitle').textContent = `For ${formatMonthLabel(currentMonth)}`;
         document.getElementById('budget-currency-prefix').textContent = state.currency;
         document.getElementById('budget-amount').value = cur > 0 ? cur : '';
-        document.getElementById('budget-set-default').checked = !Object.prototype.hasOwnProperty.call(state.mamaBudgets, currentMonth);
+        document.getElementById('budget-set-default').checked = !hasCustomTabBudget(tabObj.id, currentMonth);
         document.getElementById('budget-modal').classList.remove('hidden');
         setTimeout(() => document.getElementById('budget-amount').focus(), 60);
+      }
+
+      // --- Quick Edit Category Sheet (for auto-generated categories in list) ---
+      function openCatModal(entryId) {
+        const entry = state.entries.find(e => e.id === entryId);
+        if (!entry) return;
+        editingCatEntryId = entryId;
+        const tabObj = getTabObj(entry.tab);
+        const isRepay = entry.type === 'repayment';
+        document.getElementById('cat-modal-title').textContent = isRepay ? 'Edit Method' : 'Edit Category';
+        document.getElementById('cat-modal-subtitle').textContent = `${entry.title} (${fmtMoney(entry.amount)})`;
+        const input = document.getElementById('cat-input');
+        input.value = entry.category || '';
+        input.placeholder = isRepay ? 'e.g. SadaPay, Bank Transfer, Cash' : 'Type a custom category name';
+
+        // Build chips from presets + any existing categories used in this tab
+        const presets = getPresetCats(tabObj, isRepay ? 'repayment' : 'expense');
+        const set = new Set(presets);
+        state.entries.forEach(e => {
+          if (e.tab === entry.tab && e.category && (e.type === 'repayment') === isRepay) set.add(e.category);
+        });
+        const chipsBox = document.getElementById('cat-quick-chips');
+        chipsBox.innerHTML = Array.from(set).map(cat =>
+          `<button type="button" data-pick-cat="${esc(cat)}" class="cat-chip ${cat === entry.category ? 'selected' : ''}"><span class="cat-name">${esc(cat)}</span></button>`
+        ).join('');
+        chipsBox.querySelectorAll('[data-pick-cat]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            input.value = btn.dataset.pickCat;
+            chipsBox.querySelectorAll('.cat-chip').forEach(c => c.classList.toggle('selected', c === btn));
+          });
+        });
+
+        // Bulk rename option when multiple entries share this exact category in this tab
+        const sameCount = state.entries.filter(e => e.tab === entry.tab && e.category === entry.category && (e.type === 'repayment') === isRepay).length;
+        const bulkWrap = document.getElementById('cat-bulk-wrap');
+        const bulkCb = document.getElementById('cat-apply-all');
+        bulkCb.checked = false;
+        if (sameCount > 1) {
+          document.getElementById('cat-bulk-label').textContent = `Rename "${entry.category}" on all ${sameCount} matching entries in ${tabObj.name}`;
+          bulkWrap.classList.remove('hidden');
+        } else {
+          bulkWrap.classList.add('hidden');
+        }
+
+        document.getElementById('btn-cat-reset-auto').classList.toggle('hidden', !entry.categoryManual);
+        document.getElementById('cat-modal').classList.remove('hidden');
+        setTimeout(() => { input.focus(); input.select(); }, 60);
+      }
+
+      // --- Open New / Edit Custom Tab Sheet ---
+      function setTabModeUI(mode) {
+        document.querySelectorAll('#tab-mode-list .mode-card').forEach(card => {
+          const active = card.dataset.mode === mode;
+          card.classList.toggle('selected', active);
+          const radio = card.querySelector('input[type="radio"]');
+          if (radio) radio.checked = active;
+        });
+        document.getElementById('tab-budget-wrap').classList.toggle('hidden', mode !== 'budget');
+      }
+
+      function openTabModal(tabId = null) {
+        editingTabId = tabId;
+        const existing = tabId ? state.tabs.find(t => t.id === tabId) : null;
+        document.getElementById('tab-modal-title').textContent = existing ? `Edit Tab — ${existing.name}` : 'Open New Tab';
+        document.getElementById('tab-modal-subtitle').textContent = existing
+          ? 'Changes sync to its separate Google Sheet tab too'
+          : 'Automatically gets its own tab in Google Sheets too';
+        document.getElementById('tab-name-input').value = existing ? existing.name : '';
+        document.getElementById('tab-currency-prefix').textContent = state.currency;
+        document.getElementById('tab-default-budget').value = existing && existing.mode === 'budget' ? (state.defaultBudgets[existing.id] || '') : '';
+        document.getElementById('tab-submit-btn').textContent = existing ? 'Save Tab' : 'Create Tab';
+        setTabModeUI(existing ? existing.mode : 'personal');
+
+        const delWrap = document.getElementById('tab-delete-wrap');
+        document.getElementById('tab-delete-confirm').classList.add('hidden');
+        if (existing && !existing.locked) {
+          delWrap.classList.remove('hidden');
+          const count = state.entries.filter(e => e.tab === existing.id).length;
+          document.getElementById('tab-delete-msg').textContent = count > 0
+            ? `Delete "${existing.name}" and its ${count} recorded ${count === 1 ? 'entry' : 'entries'} from this device?`
+            : `Delete the "${existing.name}" tab?`;
+        } else {
+          delWrap.classList.add('hidden');
+        }
+
+        document.getElementById('tab-modal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('tab-name-input').focus(), 60);
       }
 
       function openSyncModal() {
@@ -2362,10 +2865,7 @@ function doGet() {
       }
 
       // --- Static Listeners ---
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
-        if (btn.dataset.tab === activeTab) return;
-        activeTab = btn.dataset.tab; searchQuery = ''; categoryFilter = 'all'; shanzaTypeFilter = 'all'; render();
-      }));
+      document.getElementById('btn-new-tab').addEventListener('click', () => openTabModal(null));
       document.getElementById('btn-prev-month').addEventListener('click', () => { currentMonth = shiftMonth(currentMonth, -1); render(); });
       document.getElementById('btn-next-month').addEventListener('click', () => { currentMonth = shiftMonth(currentMonth, 1); render(); });
       document.getElementById('btn-jump-today').addEventListener('click', () => { currentMonth = getCurrentMonthKey(); render(); });
@@ -2375,14 +2875,16 @@ function doGet() {
       document.getElementById('btn-settings-mobile').addEventListener('click', openSettingsModal);
       document.getElementById('btn-open-sync-from-settings').addEventListener('click', () => { closeModal('settings-modal'); openSyncModal(); });
       document.getElementById('btn-dismiss-banner').addEventListener('click', () => { state.sampleBannerVisible = false; saveState(false); renderHeaderAndTabs(); });
-      document.getElementById('btn-clear-sample').addEventListener('click', () => { state = createEmptyState(); saveState(true); render(); showToast('Ready to record your real expenses'); });
+      document.getElementById('btn-clear-sample').addEventListener('click', () => { state = createEmptyState(); activeTab = 'personal'; saveState(true); render(); showToast('Ready to record your real expenses'); });
 
+      const ALL_MODALS = ['entry-modal', 'budget-modal', 'tab-modal', 'cat-modal', 'sync-modal', 'settings-modal'];
       document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.closeModal)));
-      ['entry-modal', 'budget-modal', 'sync-modal', 'settings-modal'].forEach(id => {
+      ALL_MODALS.forEach(id => {
         const el = document.getElementById(id);
         el.addEventListener('click', (e) => { if (e.target === el) closeModal(id); });
       });
 
+      // Entry modal events
       document.querySelectorAll('.type-btn').forEach(b => b.addEventListener('click', () => {
         modalEntryType = b.dataset.entryType; updateEntryTypeUI();
       }));
@@ -2401,35 +2903,133 @@ function doGet() {
 
       document.getElementById('entry-form').addEventListener('submit', (e) => {
         e.preventDefault();
+        const tabObj = getTabObj(activeTab);
         const amount = Number(document.getElementById('entry-amount').value);
         const title = document.getElementById('entry-title').value.trim();
         const date = document.getElementById('entry-date').value;
         const note = document.getElementById('entry-note').value.trim();
-        const entryType = activeTab === 'personal' ? 'expense' : modalEntryType;
-        const category = autoCategorize(activeTab, title, note, entryType);
+        const entryType = tabObj.mode === 'personal' ? 'expense' : modalEntryType;
         if (!Number.isFinite(amount) || amount <= 0 || !title || !date) return;
         const clean = fromCents(toCents(amount));
         if (editingEntryId) {
           const i = state.entries.findIndex(x => x.id === editingEntryId);
-          if (i !== -1) state.entries[i] = { ...state.entries[i], type: entryType, amount: clean, title, date, category, note };
+          if (i !== -1) {
+            const prev = state.entries[i];
+            const keepManual = prev.categoryManual && prev.type === entryType && prev.category;
+            const category = keepManual ? prev.category : autoCategorize(tabObj, title, note, entryType);
+            state.entries[i] = { ...prev, type: entryType, amount: clean, title, date, category, categoryManual: Boolean(keepManual), note };
+          }
           showToast('Entry updated');
         } else {
-          state.entries.push({ id: makeId(), tab: activeTab, type: entryType, amount: clean, title, date, category, note });
+          const category = autoCategorize(tabObj, title, note, entryType);
+          state.entries.push({ id: makeId(), tab: activeTab, type: entryType, amount: clean, title, date, category, categoryManual: false, note });
           showToast(entryType === 'repayment' ? 'Repayment recorded' : 'Expense added');
         }
         if (date.slice(0, 7) !== currentMonth) currentMonth = date.slice(0, 7);
         saveState(true); closeModal('entry-modal'); render();
       });
 
+      // Budget modal
       document.getElementById('budget-form').addEventListener('submit', (e) => {
         e.preventDefault();
+        const tabObj = getTabObj(activeTab);
         const v = Number(document.getElementById('budget-amount').value);
         if (!Number.isFinite(v) || v < 0) return;
         const clean = fromCents(toCents(v));
-        state.mamaBudgets[currentMonth] = clean;
-        if (document.getElementById('budget-set-default').checked) state.defaultMamaBudget = clean;
+        setTabBudget(tabObj.id, currentMonth, clean, document.getElementById('budget-set-default').checked);
         saveState(true); closeModal('budget-modal'); render();
-        showToast(`Mama's budget set to ${fmtMoney(clean)}`);
+        showToast(`${tabObj.name}'s budget set to ${fmtMoney(clean)}`);
+      });
+
+      // Category edit modal
+      document.getElementById('cat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entry = state.entries.find(x => x.id === editingCatEntryId);
+        if (!entry) return;
+        const nextCat = document.getElementById('cat-input').value.trim();
+        if (!nextCat) return;
+        const oldCat = entry.category;
+        const isRepay = entry.type === 'repayment';
+        const applyAll = document.getElementById('cat-apply-all').checked;
+        if (applyAll) {
+          let changed = 0;
+          state.entries.forEach(item => {
+            if (item.tab === entry.tab && item.category === oldCat && (item.type === 'repayment') === isRepay) {
+              item.category = nextCat;
+              item.categoryManual = true;
+              changed++;
+            }
+          });
+          if (categoryFilter === oldCat) categoryFilter = nextCat;
+          showToast(`Updated ${changed} entries to "${nextCat}"`);
+        } else {
+          entry.category = nextCat;
+          entry.categoryManual = true;
+          if (categoryFilter === oldCat && !state.entries.some(item => item.tab === entry.tab && item.date.startsWith(currentMonth) && item.category === oldCat)) {
+            categoryFilter = 'all';
+          }
+          showToast(`Category set to "${nextCat}"`);
+        }
+        saveState(true); closeModal('cat-modal'); render();
+      });
+
+      document.getElementById('btn-cat-reset-auto').addEventListener('click', () => {
+        const entry = state.entries.find(x => x.id === editingCatEntryId);
+        if (!entry) return;
+        entry.categoryManual = false;
+        entry.category = autoCategorize(entry.tab, entry.title, entry.note, entry.type || 'expense');
+        saveState(true); closeModal('cat-modal'); render();
+        showToast(`Reset to auto: "${entry.category}"`);
+      });
+
+      // New / Edit Tab modal events
+      document.querySelectorAll('#tab-mode-list .mode-card').forEach(card => {
+        card.addEventListener('click', () => setTabModeUI(card.dataset.mode));
+      });
+      document.getElementById('tab-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('tab-name-input').value.trim();
+        const modeInput = document.querySelector('input[name="tab-mode"]:checked');
+        const mode = modeInput ? modeInput.value : 'personal';
+        const defBudgetRaw = Number(document.getElementById('tab-default-budget').value);
+        const defBudget = Number.isFinite(defBudgetRaw) && defBudgetRaw > 0 ? fromCents(toCents(defBudgetRaw)) : 0;
+        if (!name) return;
+
+        if (editingTabId) {
+          const tab = state.tabs.find(t => t.id === editingTabId);
+          if (tab) {
+            tab.name = name;
+            tab.mode = mode;
+            if (mode === 'budget' && defBudget > 0) setTabBudget(tab.id, currentMonth, defBudget, true);
+            else if (mode === 'budget' && defBudget === 0) state.defaultBudgets[tab.id] = 0;
+          }
+          showToast(`Updated tab "${name}"`);
+        } else {
+          const newId = slugifyTabId(name);
+          state.tabs.push({ id: newId, name, mode, locked: false });
+          if (mode === 'budget' && defBudget > 0) setTabBudget(newId, currentMonth, defBudget, true);
+          activeTab = newId;
+          searchQuery = ''; categoryFilter = 'all'; typeFilter = 'all';
+          showToast(`Opened new tab "${name}"`);
+        }
+        saveState(true); closeModal('tab-modal'); render();
+        const act = document.querySelector('.tab-btn.active');
+        if (act && act.scrollIntoView) act.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      });
+
+      document.getElementById('btn-tab-delete').addEventListener('click', () => document.getElementById('tab-delete-confirm').classList.remove('hidden'));
+      document.getElementById('btn-tab-delete-cancel').addEventListener('click', () => document.getElementById('tab-delete-confirm').classList.add('hidden'));
+      document.getElementById('btn-tab-delete-ok').addEventListener('click', () => {
+        const idx = state.tabs.findIndex(t => t.id === editingTabId && !t.locked);
+        if (idx === -1) return;
+        const removed = state.tabs.splice(idx, 1)[0];
+        state.entries = state.entries.filter(e => e.tab !== removed.id);
+        delete state.budgets[removed.id];
+        delete state.defaultBudgets[removed.id];
+        activeTab = state.tabs[0].id;
+        searchQuery = ''; categoryFilter = 'all'; typeFilter = 'all';
+        saveState(true); closeModal('tab-modal'); render();
+        showToast(`Deleted tab "${removed.name}"`);
       });
 
       // Sync modal controls
@@ -2479,14 +3079,16 @@ function doGet() {
       document.getElementById('setting-currency').addEventListener('change', (e) => { state.currency = e.target.value; saveState(true); render(); });
       document.getElementById('setting-default-budget').addEventListener('change', (e) => {
         const v = Number(e.target.value);
-        state.defaultMamaBudget = Number.isFinite(v) && v >= 0 ? fromCents(toCents(v)) : 0;
+        const clean = Number.isFinite(v) && v >= 0 ? fromCents(toCents(v)) : 0;
+        state.defaultMamaBudget = clean;
+        state.defaultBudgets.mama = clean;
         saveState(true); render();
       });
       document.getElementById('btn-export-csv').addEventListener('click', () => {
         const entries = state.entries.filter(e => e.date.startsWith(currentMonth)).sort((a, b) => a.date.localeCompare(b.date));
         const headers = ['Date', 'Tab', 'Type', 'Title', 'Category', 'Amount', 'Currency', 'Note'];
         const ce = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-        const rows = entries.map(e => [e.date, e.tab === 'mama' ? 'Mama' : e.tab === 'shanza' ? 'Shanza' : 'Personal', e.type === 'repayment' ? 'Paid Back' : 'Expense', e.title, e.category, e.type === 'repayment' ? -Math.abs(e.amount) : e.amount, state.currency, e.note || ''].map(ce).join(','));
+        const rows = entries.map(e => [e.date, getTabObj(e.tab).name, e.type === 'repayment' ? 'Paid Back' : 'Expense', e.title, e.category, e.type === 'repayment' ? -Math.abs(e.amount) : e.amount, state.currency, e.note || ''].map(ce).join(','));
         downloadFile(`expenses-${currentMonth}.csv`, [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8');
         showToast(`Exported ${entries.length} entries`);
       });
@@ -2502,17 +3104,18 @@ function doGet() {
           try {
             const p = JSON.parse(String(r.result));
             if (!p || !Array.isArray(p.entries)) throw new Error();
-            state = { currency: p.currency || 'Rs.', defaultMamaBudget: Number(p.defaultMamaBudget) || 0, mamaBudgets: p.mamaBudgets || {}, sampleBannerVisible: false, entries: p.entries };
+            state = normalizeState({ ...p, sampleBannerVisible: false });
+            if (!state.tabs.some(t => t.id === activeTab)) activeTab = state.tabs[0].id;
             saveState(true); closeModal('settings-modal'); render(); showToast(`Restored ${state.entries.length} entries`);
           } catch { showToast('Invalid backup file'); }
           e.target.value = '';
         };
         r.readAsText(file);
       });
-      document.getElementById('btn-load-sample').addEventListener('click', () => { state = createSampleState(); saveState(false); closeModal('settings-modal'); render(); showToast('Sample data loaded'); });
+      document.getElementById('btn-load-sample').addEventListener('click', () => { state = normalizeState(createSampleState()); activeTab = 'personal'; saveState(false); closeModal('settings-modal'); render(); showToast('Sample data loaded'); });
       document.getElementById('btn-reset-all').addEventListener('click', () => document.getElementById('reset-confirm-box').classList.remove('hidden'));
       document.getElementById('btn-reset-cancel').addEventListener('click', () => document.getElementById('reset-confirm-box').classList.add('hidden'));
-      document.getElementById('btn-reset-confirm').addEventListener('click', () => { state = createEmptyState(); saveState(true); closeModal('settings-modal'); render(); showToast('All local data cleared'); });
+      document.getElementById('btn-reset-confirm').addEventListener('click', () => { state = createEmptyState(); activeTab = 'personal'; saveState(true); closeModal('settings-modal'); render(); showToast('All local data cleared'); });
       document.getElementById('toast-action').addEventListener('click', () => { if (lastUndoFn) lastUndoFn(); document.getElementById('toast').classList.add('hidden'); lastUndoFn = null; });
 
       // Retry pending Google Sheets sync automatically when back online
@@ -2522,10 +3125,10 @@ function doGet() {
 
       // Keyboard shortcuts
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { ['entry-modal', 'budget-modal', 'sync-modal', 'settings-modal'].forEach(closeModal); return; }
+        if (e.key === 'Escape') { ALL_MODALS.forEach(closeModal); return; }
         const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
         if (['input', 'textarea', 'select'].includes(tag)) return;
-        const anyOpen = ['entry-modal', 'budget-modal', 'sync-modal', 'settings-modal'].some(id => !document.getElementById(id).classList.contains('hidden'));
+        const anyOpen = ALL_MODALS.some(id => !document.getElementById(id).classList.contains('hidden'));
         if (!anyOpen && e.key.toLowerCase() === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); openEntryModal('expense', null); }
       });
 
