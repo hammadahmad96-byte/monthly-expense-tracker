@@ -3,8 +3,8 @@
  *
  * Tabs created automatically:
  * - One separate sheet tab for EVERY tab in the app:
- *   Personal, Mama, Shanza, plus any new custom tabs you open (e.g. Baba, Car, Home)
- * - Monthly Summary : Monthly totals for every tab (budgets, left/owed, running owed)
+ *   Personal (with Income & Expenses), Mama, Shanza, plus any custom tabs
+ * - Monthly Summary : Monthly Income/Expenses/Net Balance, budgets, & running owed
  * - _AppBackup      : Full JSON snapshot for exact Restore / Merge across devices
  *
  * Setup (takes ~2 minutes, completely free):
@@ -96,7 +96,6 @@ function normalizeTabs(payload) {
       out.push(d);
     }
   });
-  // Include any orphaned tab IDs present in entries
   const entries = Array.isArray(payload.entries) ? payload.entries : [];
   entries.forEach(function (e) {
     if (e && e.tab && !seen[e.tab]) {
@@ -117,13 +116,12 @@ function writeFormattedBackup(payload) {
   const defaultBudgets = (payload.defaultBudgets && typeof payload.defaultBudgets === 'object') ? payload.defaultBudgets : {};
   const tabs = normalizeTabs(payload);
 
-  // Deduplicate sheet names cleanly in case two tabs sanitize to the same label
   const usedSheetNames = {};
   usedSheetNames[SHEET_SUMMARY] = true;
   usedSheetNames[SHEET_META] = true;
 
   function uniqueSheetName(rawName) {
-    let base = sanitizeSheetName(rawName);
+    const base = sanitizeSheetName(rawName);
     let candidate = base;
     let n = 2;
     while (usedSheetNames[candidate]) {
@@ -143,7 +141,7 @@ function writeFormattedBackup(payload) {
     return 0;
   }
 
-  // 1) Write one separate sheet tab per app tab (Personal, Mama, Shanza, + any custom tabs)
+  // 1) One separate sheet tab per app tab
   const writtenTabs = [];
   tabs.forEach(function (tab) {
     const sheetName = uniqueSheetName(tab.name);
@@ -153,17 +151,21 @@ function writeFormattedBackup(payload) {
     }));
     if (tab.mode === 'personal') {
       const rows = list.map(function (e) {
+        const isIncome = e.type === 'income';
+        const amt = round2(e.amount);
         return [
           e.date || '',
+          isIncome ? 'Income' : 'Expense',
           e.title || '',
           e.category || '',
-          round2(e.amount),
+          amt,
+          isIncome ? amt : -amt,
           currency,
           e.note || '',
           e.id || ''
         ];
       });
-      writeTable(ss, sheetName, ['Date', 'Title', 'Category', 'Amount', 'Currency', 'Note', 'ID'], rows);
+      writeTable(ss, sheetName, ['Date', 'Type', 'Title', 'Category', 'Amount', 'Signed Amount', 'Currency', 'Note', 'ID'], rows);
     } else {
       const rows = list.map(function (e) {
         const isRepay = e.type === 'repayment';
@@ -184,7 +186,7 @@ function writeFormattedBackup(payload) {
     }
   });
 
-  // 2) Monthly Summary sheet (covers all built-in + custom tabs)
+  // 2) Monthly Summary sheet
   const monthSet = {};
   entries.forEach(function (e) {
     if (e.date && String(e.date).length >= 7) monthSet[String(e.date).slice(0, 7)] = true;
@@ -199,7 +201,7 @@ function writeFormattedBackup(payload) {
   const sumHeaders = ['Month'];
   tabs.forEach(function (t) {
     if (t.mode === 'personal') {
-      sumHeaders.push(t.name + ' Spent');
+      sumHeaders.push(t.name + ' Income', t.name + ' Expenses', t.name + ' Balance');
     } else if (t.mode === 'budget') {
       sumHeaders.push(t.name + ' Budget', t.name + ' Spent', t.name + ' Repaid', t.name + ' Left / (Owes)');
     } else {
@@ -212,23 +214,23 @@ function writeFormattedBackup(payload) {
   const sumRows = months.map(function (mk) {
     const row = [mk];
     tabs.forEach(function (t) {
-      let spent = 0, repaid = 0;
+      let spent = 0, inflow = 0;
       entries.forEach(function (e) {
         if (!e.date || String(e.date).slice(0, 7) !== mk) return;
         if ((e.tab || 'personal') !== t.id) return;
         const a = Number(e.amount) || 0;
-        if (e.type === 'repayment') repaid += a;
+        if (e.type === 'income' || e.type === 'repayment') inflow += a;
         else spent += a;
       });
       if (t.mode === 'personal') {
-        row.push(round2(spent));
+        row.push(round2(inflow), round2(spent), round2(inflow - spent));
       } else if (t.mode === 'budget') {
         const b = getTabBudget(t.id, mk);
-        row.push(round2(b), round2(spent), round2(repaid), round2(b - spent + repaid));
+        row.push(round2(b), round2(spent), round2(inflow), round2(b - spent + inflow));
       } else {
-        const net = spent - repaid;
+        const net = spent - inflow;
         runningOwed[t.id] = (runningOwed[t.id] || 0) + net;
-        row.push(round2(spent), round2(repaid), round2(net), round2(runningOwed[t.id]));
+        row.push(round2(spent), round2(inflow), round2(net), round2(runningOwed[t.id]));
       }
     });
     row.push(currency);
@@ -236,7 +238,7 @@ function writeFormattedBackup(payload) {
   });
   writeTable(ss, SHEET_SUMMARY, sumHeaders, sumRows);
 
-  // 3) Metadata / full JSON snapshot sheet (used for exact Pull/Restore)
+  // 3) Metadata snapshot sheet (exact Restore / Merge)
   const metaSheet = ensureSheet(ss, SHEET_META);
   metaSheet.clearContents();
   const syncedAt = new Date().toISOString();
@@ -268,22 +270,14 @@ function writeFormattedBackup(payload) {
 function readBackup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const metaSheet = ss.getSheetByName(SHEET_META);
-  if (!metaSheet) {
-    return { ok: true, empty: true, data: null };
-  }
+  if (!metaSheet) return { ok: true, empty: true, data: null };
   const values = metaSheet.getDataRange().getValues();
   const map = {};
-  for (let i = 1; i < values.length; i++) {
-    map[String(values[i][0])] = values[i][1];
-  }
+  for (let i = 1; i < values.length; i++) map[String(values[i][0])] = values[i][1];
   const chunkCount = Number(map.chunkCount) || 0;
-  if (chunkCount === 0) {
-    return { ok: true, empty: true, data: null };
-  }
+  if (chunkCount === 0) return { ok: true, empty: true, data: null };
   let json = '';
-  for (let j = 0; j < chunkCount; j++) {
-    json += String(map['chunk_' + j] || '');
-  }
+  for (let j = 0; j < chunkCount; j++) json += String(map['chunk_' + j] || '');
   const parsed = JSON.parse(json);
   return { ok: true, empty: false, data: parsed, updatedAt: map.updatedAt || parsed.updatedAt || null };
 }
@@ -292,11 +286,7 @@ function doPost(e) {
   try {
     const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     const body = JSON.parse(raw);
-
-    if (!checkAuth(body.token)) {
-      return jsonResponse({ ok: false, error: 'Invalid sync passphrase.' });
-    }
-
+    if (!checkAuth(body.token)) return jsonResponse({ ok: false, error: 'Invalid sync passphrase.' });
     const action = body.action || 'push';
     if (action === 'ping') {
       return jsonResponse({
@@ -304,14 +294,8 @@ function doPost(e) {
         message: 'Connected to Google Sheet: ' + SpreadsheetApp.getActiveSpreadsheet().getName()
       });
     }
-    if (action === 'pull') {
-      return jsonResponse(readBackup());
-    }
-    if (action === 'push') {
-      const result = writeFormattedBackup(body.data || {});
-      return jsonResponse(result);
-    }
-
+    if (action === 'pull') return jsonResponse(readBackup());
+    if (action === 'push') return jsonResponse(writeFormattedBackup(body.data || {}));
     return jsonResponse({ ok: false, error: 'Unknown action: ' + action });
   } catch (err) {
     return jsonResponse({ ok: false, error: String(err && err.message ? err.message : err) });

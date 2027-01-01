@@ -1,13 +1,13 @@
 {
   "name": "Monthly Expenses — Personal, Mama & Shanza",
   "short_name": "Expenses",
-  "description": "Track daily monthly expenses across Personal, Mama's budget, and Shanza's balance with offline support and Google Sheets sync.",
+  "description": "Track daily monthly expenses and income across Personal, Mama's budget, Shanza's balance, and custom tabs with offline support and Google Sheets sync.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F5F5F7",
-  "theme_color": "#0F766E",
+  "background_color": "#F6F5FC",
+  "theme_color": "#7C4DFF",
   "categories": ["finance", "utilities"],
   "icons": [
     {
