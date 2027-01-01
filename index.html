@@ -973,6 +973,29 @@
     .toast-btn { font-weight: 700; color: #C4B5FD; white-space: nowrap; }
     @media (prefers-color-scheme: dark) { .toast-btn { color: #6D28D9; } }
   </style>
+  <script>
+    (function () {
+      var rules = [];
+      Array.prototype.forEach.call(document.styleSheets, function (sh) {
+        try { Array.prototype.forEach.call(sh.cssRules, function (r) {
+          if (r.media && r.media.mediaText.indexOf('prefers-color-scheme: dark') > -1) rules.push(r);
+        }); } catch (e) {}
+      });
+      var metas = document.querySelectorAll('meta[name="theme-color"]');
+      window.applyTheme = function (t) {
+        rules.forEach(function (r) { r.media.mediaText = t === 'dark' ? 'all' : t === 'light' ? 'not all' : '(prefers-color-scheme: dark)'; });
+        document.documentElement.style.colorScheme = t === 'auto' ? 'light dark' : t;
+        if (metas.length === 2) {
+          metas[0].content = t === 'dark' ? '#1A1530' : '#CEC0FD';
+          metas[1].content = t === 'light' ? '#CEC0FD' : '#1A1530';
+        }
+      };
+      var saved = 'auto';
+      try { saved = localStorage.getItem('expense-theme') || 'auto'; } catch (e) {}
+      window.currentTheme = saved;
+      window.applyTheme(saved);
+    })();
+  </script>
 </head>
 <body data-view="home">
 
@@ -1317,6 +1340,17 @@
       <div class="modal-body">
         <div class="setting-row">
           <div>
+            <div class="setting-label">Theme</div>
+            <div class="setting-desc">Lavender, light or dark</div>
+          </div>
+          <select id="setting-theme" class="select" style="width:auto;min-width:120px;padding:8px 12px;font-size:14px;">
+            <option value="auto">Match device</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
             <div class="setting-label">Currency</div>
             <div class="setting-desc">Displayed across all tabs &amp; sheets</div>
           </div>
@@ -1351,7 +1385,7 @@
           <div class="section-kicker">Local Export &amp; Backup</div>
           <div class="grid-2" style="gap:8px;">
             <button id="btn-export-csv" type="button" class="btn btn-outline btn-sm">Export Month CSV</button>
-            <button id="btn-export-json" type="button" class="btn btn-outline btn-sm">Backup All (JSON)</button>
+            <button id="btn-export-json" type="button" class="btn btn-outline btn-sm">Save Backup File</button>
           </div>
           <label class="btn btn-outline btn-sm" style="margin-top:8px;width:100%;border-style:dashed;cursor:pointer;">
             Restore from JSON File
@@ -2358,6 +2392,39 @@ function doGet() {
           </section>`;
       }
 
+      function renderInsight(tabObj) {
+        const [y, m] = currentMonth.split('-').map(Number);
+        const today = getTodayStr();
+        const ongoing = currentMonth === today.slice(0, 7);
+        const cutoff = ongoing ? Number(today.slice(8, 10)) : 31;
+        const spends = state.entries.filter(e => (e.tab || 'personal') === tabObj.id && e.type !== 'income' && e.type !== 'repayment' && e.date);
+        const inMonth = (mk) => spends.filter(e => e.date.slice(0, 7) === mk && Number(e.date.slice(8, 10)) <= cutoff);
+        const sum = (list) => list.reduce((t, e) => t + (Number(e.amount) || 0), 0);
+        const now = inMonth(currentMonth);
+        const total = sum(now);
+        const past = [1, 2, 3].map(i => { const d = new Date(y, m - 1 - i, 1); return sum(inMonth(`${d.getFullYear()}-${pad2(d.getMonth() + 1)}`)); }).filter(v => v > 0);
+        const lines = [];
+        if (!total) {
+          lines.push('No spending recorded for this period yet. Add an expense to see your pattern.');
+        } else {
+          if (past.length) {
+            const avg = past.reduce((a, b) => a + b, 0) / past.length;
+            const pct = Math.round((total - avg) / avg * 100);
+            const base = `your average of ${past.length === 1 ? 'one earlier month' : past.length + ' earlier months'}${ongoing ? ' by this date' : ''}`;
+            lines.push(Math.abs(pct) < 10 ? `Your spending is steady, close to ${base}.` : `You've spent ${Math.abs(pct)}% ${pct > 0 ? 'more' : 'less'} than ${base}.`);
+          } else {
+            lines.push('There is no earlier month to compare with yet.');
+          }
+          const cats = {};
+          now.forEach(e => { const c = e.category || 'Other'; cats[c] = (cats[c] || 0) + (Number(e.amount) || 0); });
+          const [top, amt] = Object.entries(cats).sort((a, b) => b[1] - a[1])[0];
+          lines.push(`${top} is your biggest category at ${Math.round(amt / total * 100)}% (${fmtMoney(amt)}).`);
+          const weekend = sum(now.filter(e => [0, 6].includes(new Date(e.date + 'T00:00:00').getDay())));
+          if (weekend / total >= 0.45) lines.push(`Weekends account for ${Math.round(weekend / total * 100)}% of it.`);
+        }
+        return `<section class="card view-analytics" style="margin-bottom:14px;"><div class="section-kicker">Your spending pattern</div><p style="margin:6px 0 0;font-size:14px;line-height:1.55;">${esc(lines.join(' '))}</p></section>`;
+      }
+
       function renderMainContent(tabObj) {
         if (tabObj.mode === 'personal') {
           const s = calcTracking(tabObj.id, currentMonth);
@@ -2365,6 +2432,7 @@ function doGet() {
           const donutLbl = typeFilter === 'income' ? 'Total Income' : 'Total Spend';
           const donutAmt = typeFilter === 'income' ? s.totalIncome : s.totalExpense;
           return `
+            ${renderInsight(tabObj)}
             <div class="dual-kpi">
               <div class="mini-kpi">
                 <div class="mini-ico purple">
@@ -2395,6 +2463,7 @@ function doGet() {
           const s = calcBudget(tabObj.id, currentMonth);
           const barCol = s.owes > 0 ? 'var(--error)' : s.pctUsed >= 80 ? 'var(--warning)' : 'var(--primary)';
           return `
+            ${renderInsight(tabObj)}
             <section class="card view-analytics">
               ${s.budget > 0 ? `
                 <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, s.pctUsed).toFixed(2)}%;background:${barCol};"></div></div>
@@ -2412,6 +2481,7 @@ function doGet() {
         }
         const s = calcOwed(tabObj.id, currentMonth);
         return `
+          ${renderInsight(tabObj)}
           <section class="card view-analytics">
             ${s.allSpent > 0 ? `
               <div class="progress-track"><div class="progress-fill" style="width:${s.repaidPct.toFixed(2)}%;background:var(--mint);"></div></div>
@@ -2923,7 +2993,28 @@ function doGet() {
         downloadFile(`expenses-${currentMonth}.csv`, [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8');
         showToast(`Exported ${entries.length} entries`);
       });
-      document.getElementById('btn-export-json').addEventListener('click', () => { downloadFile(`expense-tracker-backup-${getTodayStr()}.json`, JSON.stringify(state, null, 2), 'application/json'); showToast('Backup saved'); });
+      document.getElementById('btn-export-json').addEventListener('click', async () => {
+        const name = `expense-tracker-backup-${getTodayStr()}.json`;
+        const json = JSON.stringify(state, null, 2);
+        if (window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'Backup file', accept: { 'application/json': ['.json'] } }] });
+            const out = await handle.createWritable();
+            await out.write(json);
+            await out.close();
+            showToast('Backup saved');
+            return;
+          } catch (err) { if (err && err.name === 'AbortError') return; }
+        }
+        downloadFile(name, json, 'application/json');
+        showToast('Backup downloaded');
+      });
+      const themeSelect = document.getElementById('setting-theme');
+      themeSelect.value = window.currentTheme;
+      themeSelect.addEventListener('change', () => {
+        window.applyTheme(themeSelect.value);
+        try { localStorage.setItem('expense-theme', themeSelect.value); } catch {}
+      });
       document.getElementById('input-import-json').addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0]; if (!file) return;
         const r = new FileReader();
